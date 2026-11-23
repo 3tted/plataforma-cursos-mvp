@@ -69,14 +69,14 @@ export default function PaginaRadar() {
         <p className="pagina-radar-bajada">
           {delCoach
             ? "Responde con honestidad y al terminar ves tu resultado y por dónde te conviene empezar."
-            : "Descubre en qué dimensión de tu liderazgo está tu principal brecha: claridad, mentalidad, comunicación o visión. Al terminar ves tu gráfica y por dónde empezar."}
+            : "Descubre en qué dimensión de tu liderazgo está tu principal brecha: autoliderazgo, claridad, inteligencia emocional, comunicación o desarrollo de personas. Al terminar ves tu gráfica y por dónde empezar."}
         </p>
         <ul className="pagina-radar-datos">
           <li>
             <span className="cifra">{preguntas}</span> {delCoach ? "preguntas" : "afirmaciones"}
           </li>
           <li>
-            <span className="cifra">{delCoach ? Math.max(2, Math.round(preguntas / 3)) : 5}</span> minutos
+            <span className="cifra">{delCoach ? Math.max(2, Math.round(preguntas / 3)) : "8 a 10"}</span> minutos
           </li>
           <li>Sin crear cuenta</li>
         </ul>

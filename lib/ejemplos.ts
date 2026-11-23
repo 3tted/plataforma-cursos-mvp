@@ -332,6 +332,42 @@ function videoDeBienvenida(a: Almacen, { e }: { e: Ejemplo }): void {
   if (comunidad && !comunidad.video && e.comunidad.video) comunidad.video = e.comunidad.video;
 }
 
+/**
+ * El Radar del workbook nuevo: 25 afirmaciones en cinco dimensiones. Se
+ * ponen al día las lecciones que lo explican, lo que aprenderás y las
+ * preguntas del examen que hablaban de las cuatro dimensiones.
+ */
+const TITULOS_RADAR_ANTES: Record<string, string> = {
+  "ejemplos/increase/01-arquitectura.md": "Las 4 dimensiones del liderazgo",
+};
+const EXAMEN_RADAR_ANTES = [
+  "¿Cuántas dimensiones de liderazgo evalúa el Radar High Impact™?",
+  "¿Entre qué valores puede quedar la puntuación de cada dimensión?",
+  "Si una dimensión suma 10 puntos, ¿cómo se interpreta?",
+];
+
+function radarDelWorkbook(a: Almacen, { e, textos }: { e: Ejemplo; textos: Map<string, string> }): void {
+  const curso = cursoDelEjemplo(a, e);
+  if (!curso) return;
+  const guardadas = curso.modulos.flatMap((m) => m.lecciones);
+  for (const l of e.curso.modulos.flatMap((m) => m.lecciones)) {
+    if (!/(01-arquitectura|02-radar|04-espejo)\.md$/.test(l.archivo)) continue;
+    const antes = TITULOS_RADAR_ANTES[l.archivo];
+    const actual = guardadas.find((x) => x.titulo === l.titulo || x.titulo === antes);
+    const texto = textos.get(l.archivo);
+    if (!actual || !texto) continue;
+    actual.titulo = l.titulo;
+    actual.resumen = l.resumen;
+    actual.contenido = texto;
+  }
+  if (/cuatro dimensiones/.test(curso.aprenderas[0] ?? "")) curso.aprenderas[0] = e.curso.aprenderas[0];
+  EXAMEN_RADAR_ANTES.forEach((enunciado, i) => {
+    const pregunta = curso.examen.find((p) => p.enunciado === enunciado);
+    if (pregunta) Object.assign(pregunta, e.curso.examen[i]);
+  });
+  curso.actualizadoEn = new Date().toISOString();
+}
+
 const cursoDelEjemplo = (a: Almacen, e: Ejemplo) =>
   (a.cursosCoach ?? []).find((c) => c.empresa === e.empresa.id && c.comunidad === e.comunidad.id && c.titulo === e.curso.titulo);
 
@@ -354,6 +390,7 @@ const ACTUALIZACIONES: { id: string; aplicar: (a: Almacen, ejemplo: LeidoEjemplo
   { id: "marca-sitio", aplicar: marcaDelSitio },
   { id: "portada-workbook", aplicar: portadaYWorkbook },
   { id: "video-bienvenida", aplicar: videoDeBienvenida },
+  { id: "radar-25", aplicar: radarDelWorkbook },
 ];
 
 /**

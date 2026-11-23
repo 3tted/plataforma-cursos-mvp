@@ -40,7 +40,7 @@
       }
     ],
     "aprenderas": [
-      "Evaluar tu liderazgo en cuatro dimensiones: claridad, mentalidad, comunicación y visión",
+      "Evaluar tu liderazgo en cinco dimensiones: autoliderazgo, claridad, inteligencia emocional, comunicación y desarrollo de personas",
       "Ver tu resultado en una gráfica de radar y saber qué significa cada puntuación",
       "Identificar la dimensión por la que conviene empezar",
       "Convertir tu resultado en conciencia con el Espejo Ejecutivo™",
@@ -58,18 +58,18 @@
         "titulo": "Descubrimiento y diagnóstico",
         "lecciones": [
           {
-            "titulo": "Las 4 dimensiones del liderazgo",
+            "titulo": "Las 5 dimensiones del liderazgo",
             "antes": "¿Tu liderazgo está preparado para el siguiente nivel?",
             "archivo": "ejemplos/increase/01-arquitectura.md",
             "duracion_min": 4,
-            "resumen": "Qué evalúa el Radar de Liderazgo High Impact™: claridad, mentalidad, comunicación y visión."
+            "resumen": "Qué evalúa el Radar de Liderazgo High Impact™: autoliderazgo, claridad, inteligencia emocional, comunicación y desarrollo de personas."
           },
           {
             "titulo": "Evalúa tu liderazgo",
             "antes": "Responde tu Radar High Impact™",
             "archivo": "ejemplos/increase/02-radar.md",
             "duracion_min": 12,
-            "resumen": "Las 16 afirmaciones del Radar, tu gráfica, cómo leer tu resultado y por dónde empezar."
+            "resumen": "Las 25 afirmaciones del Radar, tu gráfica, cómo leer tu resultado y por dónde empezar."
           },
           {
             "titulo": "El Espejo Ejecutivo™",
@@ -197,35 +197,35 @@
       {
         "enunciado": "¿Cuántas dimensiones de liderazgo evalúa el Radar High Impact™?",
         "opciones": [
-          "Dos",
-          "Cuatro",
-          "Seis",
-          "Dieciséis"
+          "Tres",
+          "Cinco",
+          "Siete",
+          "Veinticinco"
         ],
         "correcta": 1,
-        "explicacion": "Son cuatro: claridad y dirección, mentalidad y autoliderazgo, comunicación e influencia, y visión y expansión."
+        "explicacion": "Son cinco: autoliderazgo, claridad y dirección, inteligencia emocional y autogestión, comunicación e influencia, y desarrollo de personas y ejecución."
       },
       {
         "enunciado": "¿Entre qué valores puede quedar la puntuación de cada dimensión?",
         "opciones": [
           "Entre 0 y 10",
           "Entre 1 y 5",
-          "Entre 4 y 20",
-          "Entre 16 y 80"
+          "Entre 5 y 25",
+          "Entre 25 y 125"
         ],
         "correcta": 2,
-        "explicacion": "Cada dimensión tiene cuatro afirmaciones calificadas del 1 al 5, así que suma entre 4 y 20. El total va de 16 a 80."
+        "explicacion": "Cada dimensión tiene cinco afirmaciones calificadas del 1 al 5, así que suma entre 5 y 25. El total va de 25 a 125."
       },
       {
-        "enunciado": "Si una dimensión suma 10 puntos, ¿cómo se interpreta?",
+        "enunciado": "Si tu puntuación total es de 85, ¿en qué nivel está tu liderazgo?",
         "opciones": [
-          "Brecha prioritaria",
+          "Liderazgo reactivo",
           "En desarrollo",
-          "Fortaleza funcional",
-          "Fortaleza consistente"
+          "Efectivo",
+          "High Impact"
         ],
-        "correcta": 1,
-        "explicacion": "De 9 a 12 puntos la dimensión está en desarrollo."
+        "correcta": 2,
+        "explicacion": "De 76 a 100 puntos el liderazgo es efectivo."
       },
       {
         "enunciado": "Según la regla de interpretación INCREASE, ¿qué haces con tu dimensión más baja?",

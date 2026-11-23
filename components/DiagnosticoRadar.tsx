@@ -58,23 +58,29 @@ export interface RadarPublico {
   agenda?: AgendaComunidad;
 }
 
+/** Solo lo que corresponde a las afirmaciones de hoy, por si el diagnóstico cambió. */
+function ajustar(d: Diagnostico, respuestas: Record<string, (number | null)[]>): Guardado["respuestas"] {
+  const base = vacio(d);
+  for (const x of d.dimensiones) {
+    base.respuestas[x.id] = preguntasDe(x).map((p, i) => {
+      const v = respuestas[x.id]?.[i];
+      // Si la pregunta cambió de opciones, una respuesta que ya no existe se vuelve a pedir.
+      if (typeof v !== "number") return null;
+      return p.opciones ? (v >= 0 && v < p.opciones.length ? v : null) : v >= 1 && v <= 5 ? v : null;
+    });
+  }
+  return base.respuestas;
+}
+
 function leer(clave: string, d: Diagnostico): Guardado {
   try {
     const g = JSON.parse(localStorage.getItem(clave) ?? "null") as Guardado | null;
     if (!g?.respuestas) return vacio(d);
-    // Solo lo que corresponde a las afirmaciones de hoy, por si el diagnóstico cambió.
-    const base = vacio(d);
-    for (const x of d.dimensiones) {
-      base.respuestas[x.id] = preguntasDe(x).map((p, i) => {
-        const v = g.respuestas[x.id]?.[i];
-        // Si la pregunta cambió de opciones, una respuesta que ya no existe se vuelve a pedir.
-        if (typeof v !== "number") return null;
-        return p.opciones ? (v >= 0 && v < p.opciones.length ? v : null) : v >= 1 && v <= 5 ? v : null;
-      });
-    }
+    const respuestas = ajustar(d, g.respuestas);
     return {
-      respuestas: base.respuestas,
-      revelado: Boolean(g.revelado),
+      respuestas,
+      // Si el diagnóstico cambió y ya no está completo, se vuelve a responder.
+      revelado: Boolean(g.revelado) && completo({ respuestas, revelado: true }),
       ...(typeof g.guardadoEn === "string" ? { guardadoEn: g.guardadoEn } : {}),
     };
   } catch {
@@ -207,8 +213,11 @@ function Radar({
         }
         if (r.equipo) setEquipo(r.resultados ?? []);
         else if (r.resultado) {
+          const respuestas = ajustar(d, r.resultado.respuestas);
+          // Un resultado de antes de cambiar el diagnóstico no se muestra: se vuelve a responder.
+          if (!completo({ respuestas, revelado: true })) return;
           setGuardado("si");
-          if (!local.revelado) setEstado({ respuestas: r.resultado.respuestas, revelado: true });
+          if (!local.revelado) setEstado({ respuestas, revelado: true });
         } else if (local.revelado && completo(local)) {
           // Ya lo había revelado antes de tener cuenta: se guarda para su coach.
           guardarRef.current(local.respuestas);

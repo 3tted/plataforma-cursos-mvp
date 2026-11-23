@@ -1,11 +1,11 @@
 {
   "id": "radar-high-impact",
   "titulo": "Radar de Liderazgo High Impact™",
-  "instrucciones": "Responde según tu comportamiento habitual durante los últimos 30 días, no según cómo te gustaría liderar.",
+  "instrucciones": "Responde desde comportamientos observables, no desde intenciones: evalúa cómo actúas habitualmente en tu realidad actual.",
   "escala": [
     {
       "valor": 1,
-      "texto": "Casi nunca",
+      "texto": "Nunca o casi nunca",
       "detalle": "Es una brecha frecuente."
     },
     {
@@ -25,106 +25,124 @@
     },
     {
       "valor": 5,
-      "texto": "Casi siempre",
+      "texto": "Consistentemente",
       "detalle": "Es una práctica consistente."
     }
   ],
   "dimensiones": [
     {
-      "id": "claridad",
-      "nombre": "Claridad y dirección",
-      "corto": "Claridad",
-      "descripcion": "La capacidad de definir prioridades, decidir con intención y distinguir lo urgente de lo trascendente.",
-      "pregunta": "¿Diriges tu negocio o simplemente respondes a lo que sucede?",
+      "id": "autoliderazgo",
+      "nombre": "Autoliderazgo",
+      "corto": "Autoliderazgo",
+      "descripcion": "La capacidad de dirigirte antes de dirigir a otros: conocer tus fortalezas y límites, asumir tus resultados y practicar lo que exiges.",
+      "pregunta": "¿Te lideras a ti antes de liderar a otros?",
       "afirmaciones": [
-        "Tengo claridad sobre los resultados que realmente impulsarán el crecimiento de mi negocio.",
-        "Distingo las decisiones estratégicas de las actividades que solo consumen mi tiempo.",
-        "Tomo decisiones oportunas incluso cuando no dispongo de toda la información.",
-        "Mis prioridades semanales están alineadas con una dirección de largo plazo."
+        "Tengo claridad sobre mis fortalezas, limitaciones y áreas de desarrollo como líder.",
+        "Reconozco cuando mis pensamientos o interpretaciones están influyendo negativamente en mis decisiones.",
+        "Asumo responsabilidad por mis resultados sin buscar culpables o justificar constantemente lo que sucede.",
+        "Mantengo disciplina y congruencia entre lo que exijo a otros y lo que practico personalmente.",
+        "Busco activamente retroalimentación y estoy dispuesto a reconocer cuando necesito cambiar."
       ]
     },
     {
-      "id": "mentalidad",
-      "nombre": "Mentalidad y autoliderazgo",
-      "corto": "Mentalidad",
-      "descripcion": "La capacidad de gestionar patrones personales, responder ante la presión y convertir obstáculos en aprendizaje.",
-      "pregunta": "¿Tu mentalidad impulsa tu crecimiento o lo condiciona?",
+      "id": "claridad",
+      "nombre": "Claridad y dirección",
+      "corto": "Claridad",
+      "descripcion": "La capacidad de establecer prioridades, objetivos y rumbo, y de que tu equipo sepa qué hacer, por qué y qué significa hacerlo bien.",
+      "pregunta": "¿Diriges tu negocio o simplemente respondes a lo que sucede?",
       "afirmaciones": [
-        "Identifico cuándo el miedo, la duda o la necesidad de control están influyendo en mis decisiones.",
-        "Puedo gestionar mis emociones sin trasladar automáticamente mi tensión al equipo.",
-        "Cuando cometo un error, extraigo aprendizajes y ajusto mi comportamiento.",
-        "Mantengo la disciplina para ejecutar decisiones importantes aun cuando pierdo motivación o comodidad."
+        "Comunico claramente las prioridades y los objetivos que debemos alcanzar.",
+        "Mi equipo entiende qué resultados se esperan de cada persona y cómo contribuye al objetivo general.",
+        "Distingo entre lo urgente y lo verdaderamente importante al tomar decisiones.",
+        "Puedo tomar decisiones oportunas incluso cuando no tengo toda la información disponible.",
+        "Mi equipo tiene claridad sobre qué hacer, por qué hacerlo y qué significa hacerlo bien."
+      ]
+    },
+    {
+      "id": "emocional",
+      "nombre": "Inteligencia emocional y autogestión",
+      "corto": "Emocional",
+      "descripcion": "La capacidad de gestionar tus emociones y responder con inteligencia ante la presión, los desacuerdos y la incertidumbre.",
+      "pregunta": "¿Respondes con intención o reaccionas bajo presión?",
+      "afirmaciones": [
+        "Identifico mis emociones antes de que influyan negativamente en mi comportamiento.",
+        "Cuando algo no sale como esperaba, evito reaccionar impulsivamente.",
+        "Puedo manejar desacuerdos o situaciones difíciles sin perder el respeto ni la objetividad.",
+        "Escucho y considero diferentes perspectivas, incluso cuando contradicen mi opinión.",
+        "Soy capaz de mantener la calma y transmitir seguridad en momentos de incertidumbre o presión."
       ]
     },
     {
       "id": "comunicacion",
       "nombre": "Comunicación e influencia",
       "corto": "Comunicación",
-      "descripcion": "La capacidad de generar acuerdos, abordar conversaciones difíciles y movilizar a otros sin depender exclusivamente de la autoridad.",
+      "descripcion": "La capacidad de generar confianza, sostener conversaciones efectivas y lograr compromiso sin depender solo de la autoridad.",
       "pregunta": "¿Tu liderazgo genera compromiso o dependencia?",
       "afirmaciones": [
-        "Comunico expectativas, responsabilidades y resultados esperados con claridad.",
-        "Abordo las conversaciones incómodas antes de que se conviertan en problemas mayores.",
-        "Escucho perspectivas diferentes y las utilizo para mejorar mis decisiones.",
-        "Consigo acuerdos y compromiso sin tener que perseguir constantemente a las personas."
+        "Escucho para comprender antes de responder, corregir o dar instrucciones.",
+        "Comunico expectativas de manera directa, clara y respetuosa.",
+        "Tengo conversaciones difíciles cuando son necesarias, en lugar de evitarlas.",
+        "Ofrezco retroalimentación constructiva y oportuna, enfocada en comportamientos y resultados.",
+        "Genero un entorno donde las personas pueden expresar ideas, preocupaciones y desacuerdos con confianza."
       ]
     },
     {
-      "id": "vision",
-      "nombre": "Visión y expansión",
-      "corto": "Visión",
-      "descripcion": "La capacidad de anticipar escenarios, desarrollar talento y construir una organización que no dependa de una sola persona.",
-      "pregunta": "¿Estás construyendo un negocio que pueda crecer más allá de ti?",
+      "id": "desarrollo",
+      "nombre": "Desarrollo de personas y ejecución",
+      "corto": "Personas",
+      "descripcion": "La capacidad de desarrollar talento, delegar y convertir acuerdos en resultados sin que todo dependa de ti.",
+      "pregunta": "¿Tu equipo logra resultados sin depender de ti?",
       "afirmaciones": [
-        "Anticipo escenarios y preparo alternativas antes de que aparezcan los problemas.",
-        "Desarrollo personas capaces de asumir mayores responsabilidades y tomar decisiones.",
-        "Identifico procesos y decisiones que hoy dependen demasiado de mí.",
-        "Dedico tiempo a construir oportunidades futuras, además de atender la operación actual."
+        "Delego responsabilidades y autoridad de acuerdo con las capacidades de cada persona.",
+        "Dedico tiempo a desarrollar las habilidades y el potencial de los integrantes de mi equipo.",
+        "Evito resolver constantemente los problemas que mi equipo puede aprender a resolver por sí mismo.",
+        "Doy seguimiento a los compromisos y acuerdos sin caer en la microgestión.",
+        "Mi equipo logra resultados de manera consistente sin depender de mi intervención en cada decisión."
       ]
     }
   ],
   "porDimension": [
     {
-      "desde": 4,
-      "hasta": 8,
-      "texto": "Brecha prioritaria"
-    },
-    {
-      "desde": 9,
+      "desde": 5,
       "hasta": 12,
-      "texto": "En desarrollo"
+      "texto": "Dimensión crítica"
     },
     {
       "desde": 13,
       "hasta": 16,
-      "texto": "Fortaleza funcional"
+      "texto": "En desarrollo"
     },
     {
       "desde": 17,
-      "hasta": 20,
+      "hasta": 19,
+      "texto": "Fortaleza funcional"
+    },
+    {
+      "desde": 20,
+      "hasta": 25,
       "texto": "Fortaleza consistente"
     }
   ],
   "global": [
     {
-      "desde": 16,
-      "hasta": 32,
-      "texto": "Necesitas identificar y atender varias brechas prioritarias."
+      "desde": 25,
+      "hasta": 50,
+      "texto": "Liderazgo reactivo: necesitas identificar y atender varias brechas prioritarias."
     },
     {
-      "desde": 33,
-      "hasta": 48,
-      "texto": "Tu liderazgo está en una etapa de desarrollo e integración."
+      "desde": 51,
+      "hasta": 75,
+      "texto": "Liderazgo en desarrollo: tienes bases que puedes integrar y fortalecer."
     },
     {
-      "desde": 49,
-      "hasta": 64,
-      "texto": "Tienes bases funcionales que puedes convertir en mayor impacto."
+      "desde": 76,
+      "hasta": 100,
+      "texto": "Liderazgo efectivo: tienes prácticas sólidas que puedes convertir en mayor impacto."
     },
     {
-      "desde": 65,
-      "hasta": 80,
-      "texto": "Tus respuestas reflejan prácticas consistentes que conviene contrastar con resultados reales."
+      "desde": 101,
+      "hasta": 125,
+      "texto": "Liderazgo High Impact: tus respuestas reflejan prácticas consistentes que conviene contrastar con resultados reales."
     }
   ],
   "regla": "No te quedes con el promedio. La dimensión con menor puntuación puede ofrecerte una hipótesis útil sobre dónde comenzar, pero debes contrastarla con hechos: decisiones demoradas, conflictos recurrentes, objetivos incumplidos o dependencia operativa del empresario.",
@@ -132,6 +150,6 @@
   "cta": {
     "titulo": "Siguiente paso: valida tu ruta en una Sesión de Claridad Estratégica",
     "texto": "Ya tienes tu diagnóstico. Ahora no lo ejecutes solo: en 30 minutos exploras tu resultado, identificas una prioridad de evolución y determinas qué tipo de entrenamiento se ajusta mejor a tu siguiente etapa.",
-    "mensaje": "Hola, soy {nombre}. Hice el Radar de Liderazgo High Impact: saqué {total}/{maximo} y mi dimensión más baja es {dimension} ({puntos}/20). Quiero agendar mi Sesión de Claridad Estratégica."
+    "mensaje": "Hola, soy {nombre}. Hice el Radar de Liderazgo High Impact: saqué {total}/{maximo} y mi dimensión más baja es {dimension} ({puntos}/25). Quiero agendar mi Sesión de Claridad Estratégica."
   }
 }

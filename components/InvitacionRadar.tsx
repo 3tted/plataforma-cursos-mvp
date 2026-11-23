@@ -39,7 +39,7 @@ export default function InvitacionRadar({ empresa, comunidad }: { empresa: strin
         <p className="texto-suave">
           {delCoach
             ? `${preguntas} preguntas, unos ${minutos} minutos y sin crear cuenta: descubre dónde estás y por dónde empezar.`
-            : `${preguntas} afirmaciones, 5 minutos y sin crear cuenta: descubre en qué dimensión de tu liderazgo está tu principal brecha.`}
+            : `${preguntas} afirmaciones, 8 a 10 minutos y sin crear cuenta: descubre en qué dimensión de tu liderazgo está tu principal brecha.`}
         </p>
       </div>
       <Link href={`/radar/${encodeURIComponent(empresa)}`} className="boton boton-secundario">

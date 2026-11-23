@@ -1,7 +1,7 @@
 Esta es la parte que convierte tu resultado en conciencia. Con tu Radar a la mano, responde **por escrito**:
 
-1. ¿Qué fortaleza consistente (de 17 a 20 puntos) me sorprende reconocer?
-2. ¿Qué dimensión crítica (de 4 a 8 puntos, mi brecha prioritaria) tiene mayor impacto si la transformo?
+1. ¿Qué fortaleza consistente (de 20 a 25 puntos) me sorprende reconocer?
+2. ¿Qué dimensión crítica (de 5 a 12 puntos) tiene mayor impacto si la transformo?
 3. ¿Qué comportamiento concreto voy a iniciar esta semana?
 4. ¿Qué voy a dejar de hacer para liberar energía de liderazgo?
 

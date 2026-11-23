@@ -17,6 +17,7 @@ import {
   IconoEnviar,
   IconoFlechaIzq,
   IconoMas,
+  IconoPlay,
   IconoReintentar,
   IconoSubir,
   IconoVideo,
@@ -772,6 +773,10 @@ export default function CrearCurso() {
                               <IconoVideo width={12} height={12} /> Video {v.num}
                               {(l.inicio !== undefined || l.fin !== undefined) && ` · ${reloj(l.inicio ?? 0)}–${l.fin !== undefined ? reloj(l.fin) : "final"}`}
                             </>
+                          ) : l.presentacion?.length ? (
+                            <>
+                              <IconoPlay width={12} height={12} /> Presentación narrada
+                            </>
                           ) : (
                             <>
                               <IconoDocumento width={12} height={12} /> Texto
@@ -853,6 +858,32 @@ export default function CrearCurso() {
                               </p>
                             )}
                           </>
+                        )}
+                        {!v && (
+                          <div className="taller-presentacion">
+                            <p className="nota taller-crece">
+                              {l.presentacion?.length
+                                ? `Presentación narrada: ${l.presentacion.length} diapositivas que una voz va leyendo. El alumno la ve como un video.`
+                                : "Sin video, la IA le puede hacer una presentación narrada: diapositivas que una voz va leyendo."}
+                            </p>
+                            <button
+                              type="button"
+                              className="boton boton-chico boton-secundario"
+                              disabled={pensando || !taller.ia}
+                              onClick={() =>
+                                void mandar(
+                                  `${l.presentacion?.length ? "Rehaz" : "Haz"} la presentación narrada de la lección ${i + 1}${l.titulo ? ` («${l.titulo}»)` : ""}`,
+                                )
+                              }
+                            >
+                              <IconoPlay width={14} height={14} /> {l.presentacion?.length ? "Rehacer presentación" : "Hacer presentación narrada"}
+                            </button>
+                            {l.presentacion?.length ? (
+                              <button type="button" className="boton boton-chico boton-fantasma" onClick={() => cambiarLeccion(l.id, { presentacion: null })}>
+                                Quitar
+                              </button>
+                            ) : null}
+                          </div>
                         )}
                       </div>
 

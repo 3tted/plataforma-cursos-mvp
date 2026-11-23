@@ -775,6 +775,8 @@ export interface LeccionTaller {
   video?: string;
   inicio?: number;
   fin?: number;
+  /** Presentación narrada que hizo la IA (para lecciones sin video). La coach manda null para quitarla. */
+  presentacion?: Diapositiva[] | null;
 }
 
 export interface BorradorTaller {

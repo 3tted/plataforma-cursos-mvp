@@ -11522,6 +11522,19 @@ button.tarjeta-comunidad-enlace {
   font-size: var(--t-small);
 }
 
+.taller-presentacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+
+.taller-presentacion .nota {
+  margin: 0;
+  min-width: 220px;
+}
+
 .cursos-a-medias {
   margin-top: 16px;
 }

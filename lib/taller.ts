@@ -3,10 +3,22 @@ import { borrarAparte, guardarAparte, leerAparte, nuevoId, type Almacen } from "
 import { aplicarEdicion, nuevoCurso } from "./creacion";
 import { PREGUNTA, type Documento } from "./curso-ia";
 import { borrarDeGemini, estadoEnGemini, pedirJSON, subirAGemini } from "./curso-video";
+import { generarPresentacion } from "./presentacion-ia";
 import { ErrorDeDatos } from "./http";
 import type { Coach } from "./permisos";
 import { reloj, segundos } from "./reglas-video";
-import type { BorradorTaller, CursoCreado, LeccionTaller, PreguntaCurso, TallerCurso, VideoLeccion, VideoTaller } from "./tipos";
+import type {
+  BorradorTaller,
+  CursoCreado,
+  Diapositiva,
+  Leccion,
+  LeccionTaller,
+  Presentacion,
+  PreguntaCurso,
+  TallerCurso,
+  VideoLeccion,
+  VideoTaller,
+} from "./tipos";
 
 // Armar un curso platicando con la IA (como coach/taller.py de la versión de
 // Django). La coach empieza a mano, con videos o con un PDF, y el curso se arma
@@ -27,6 +39,7 @@ const MAX_VIDEOS = 30;
 const MAX_NOTAS = 60_000; // caracteres por video que se le pasan a la IA
 const MAX_PLATICA = 16; // mensajes anteriores que se le pasan a la IA
 const MAX_CHAT = 60; // mensajes que se guardan
+const MAX_PRESENTACIONES = 6; // presentaciones que la IA hace por mensaje
 // En la plática importa contestar rápido: primero el modelo ligero.
 const MODELOS_PLATICA = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.1-flash-lite", "gemini-3.5-flash"];
 
@@ -142,6 +155,8 @@ export function borradorLimpio(t: TallerCurso, v: unknown): BorradorTaller {
       }
     }
     const minutos = Math.round(Number(l.duracion_min));
+    // La presentación no la escribe el navegador: se conserva la guardada (null la quita).
+    const presentacion = l.presentacion === null ? undefined : t.borrador.lecciones.find((x) => x.id === id)?.presentacion;
     return {
       id,
       modulo: texto(l.modulo, 120),
@@ -152,6 +167,7 @@ export function borradorLimpio(t: TallerCurso, v: unknown): BorradorTaller {
       preguntas_sugeridas: lista(l.preguntas_sugeridas, 4),
       repaso: (Array.isArray(l.repaso) ? l.repaso : []).slice(0, MAX_REPASO).map((p) => preguntaLimpia(p, false)),
       ...(video ? { video, ...tramo } : {}),
+      ...(presentacion ? { presentacion } : {}),
     };
   });
   return {
@@ -263,7 +279,7 @@ Cómo platicas:
 - Si un video todavía se está procesando, avísale que lo usarás en cuanto termine.
 - Cambia solo lo que te pidió o lo que hace falta para cumplirlo. No rehagas lo que la coach escribió a mano si no te lo pide.
 - Contesta justo a su último mensaje, entendiéndolo con lo que venían platicando. Si te pide algo que no puedes hacer, díselo claro y no hagas otra cosa en su lugar.
-- No puedes grabar, generar ni conseguir videos, audios ni imágenes. Si te pide que hagas los videos, explícale que los videos los graba y sube ella (con «Subir video» en cada lección o en el material del curso) y que tú los acomodas en las lecciones. Si una lección se queda sin video, al crear el curso puede hacerle una presentación narrada con IA desde el editor de esa lección. En ese caso no cambies el borrador.
+- No puedes grabar videos con cámara ni hacer imágenes. Lo que sí haces es la presentación narrada de una lección sin video: diapositivas que una voz va leyendo, y el alumno la ve como un video. Si te pide videos, presentaciones o "que las hagas tú", pon en "presentar" los ids de esas lecciones y dile que es una presentación narrada (no un video grabado); si quiere un video grabado, lo sube con «Subir video».
 
 Cómo cambias el borrador (manda solo lo que cambia; lo que no mandes se queda igual):
 - "curso": solo los campos que cambian. "aprenderas": de 3 a 5 cosas concretas que el alumno sabrá hacer. "requisitos": lo que hay que saber antes, o "Ninguno.". "preguntas_sugeridas": preguntas que un alumno le haría al asistente del curso.
@@ -277,6 +293,7 @@ Cómo cambias el borrador (manda solo lo que cambia; lo que no mandes se queda i
 - "quitar": ids de las lecciones a borrar.
 - "orden": todos los ids de las lecciones en el orden nuevo, solo si cambias el orden.
 - "examen": la lista completa del examen final (reemplaza al anterior), con "leccion" = id de la lección de donde sale cada pregunta.
+- "presentar": ids de las lecciones sin video a las que les haces (o rehaces) su presentación narrada. Solo cuando la coach la pida. La lección necesita apuntes: si no tiene, escríbeselos en "lecciones" en esta misma respuesta. "presentacion" en el borrador dice cuántas diapositivas tiene ya.
 - Cada pregunta: 3 o 4 opciones, una sola correcta ("correcta" es el índice desde 0), opciones incorrectas creíbles y una "explicacion" breve de por qué la correcta lo es.
 
 Reglas del contenido:
@@ -320,17 +337,19 @@ const ESQUEMA_PLATICA = {
     quitar: LISTA,
     orden: LISTA,
     examen: { type: "array", items: { ...PREGUNTA, properties: { ...PREGUNTA.properties, leccion: TEXTO } } },
+    presentar: LISTA,
   },
   required: ["respuesta"],
 };
 
-type Cambios = {
+export type Cambios = {
   respuesta?: string;
   curso?: Record<string, unknown>;
   lecciones?: Record<string, unknown>[];
   quitar?: unknown[];
   orden?: unknown[];
   examen?: Record<string, unknown>[];
+  presentar?: unknown[];
 };
 
 /** Una pregunta que escribió la IA: se barajan las opciones (los modelos suelen poner la correcta primero). Null si no sirve. */
@@ -487,8 +506,9 @@ async function contexto(t: TallerCurso): Promise<string> {
   }
   const borrador = {
     ...t.borrador,
-    lecciones: t.borrador.lecciones.map(({ video, inicio, fin, ...l }) => ({
+    lecciones: t.borrador.lecciones.map(({ video, inicio, fin, presentacion, ...l }) => ({
       ...l,
+      presentacion: presentacion?.length ?? 0,
       repaso: l.repaso.map(({ id: _id, ...q }) => q),
       video: (video && numeros.get(video)) || 0,
       inicio: inicio !== undefined ? reloj(inicio) : "",
@@ -498,6 +518,30 @@ async function contexto(t: TallerCurso): Promise<string> {
   };
   partes.push(`## El borrador actual del curso\n\n${JSON.stringify(borrador)}`);
   return partes.join("\n\n");
+}
+
+/**
+ * Las presentaciones narradas que pidió la coach: una por lección sin video,
+ * todas a la vez. Devuelve las diapositivas de cada una o por qué no se pudo.
+ */
+export async function hacerPresentaciones(
+  t: TallerCurso,
+  ids: unknown[],
+): Promise<{ id: string; diapositivas?: Diapositiva[]; error?: string }[]> {
+  const pedidas = [...new Set(ids.map(String))]
+    .map((id) => t.borrador.lecciones.find((l) => l.id === id))
+    .filter((l): l is LeccionTaller => Boolean(l) && !l!.video)
+    .slice(0, MAX_PRESENTACIONES);
+  return Promise.all(
+    pedidas.map(async (l) => {
+      const leccion = { titulo: l.titulo, resumen: l.resumen, contenido: l.contenido, transcripcion: "" } as Leccion;
+      try {
+        return { id: l.id, diapositivas: await generarPresentacion(leccion) };
+      } catch (e) {
+        return { id: l.id, error: e instanceof ErrorDeDatos ? e.message : "la IA no respondió a tiempo" };
+      }
+    }),
+  );
 }
 
 /** Lo que se le pide a la IA con el mensaje de la coach. La respuesta se aplica con aplicarCambios. */
@@ -649,8 +693,16 @@ export function crearCurso(a: Almacen, t: TallerCurso, coach: Coach): { curso: C
       ...(fin !== undefined ? { inicio: l.inicio ?? 0, fin: Math.round(fin) } : {}),
     });
   });
+  // La presentación narrada de las lecciones sin video.
+  const presentaciones: Presentacion[] = [];
+  b.lecciones.forEach((l, i) => {
+    const leccion = creadas[i];
+    if (l.video || !l.presentacion?.length || !leccion) return;
+    presentaciones.push({ leccion: leccion.id, diapositivas: l.presentacion, creadaEn: new Date().toISOString(), conVoz: true });
+  });
   (a.cursosCoach ??= []).push(curso);
   a.videos = [...(a.videos ?? []), ...nuevos];
+  a.presentaciones = [...(a.presentaciones ?? []), ...presentaciones];
   a.talleres = (a.talleres ?? []).filter((x) => x.id !== t.id);
   const usados = new Set(b.lecciones.map((l) => l.video));
   return { curso, sueltas, sobran: t.videos.filter((v) => !usados.has(v.id)) };

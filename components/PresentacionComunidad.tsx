@@ -98,7 +98,7 @@ export default function PresentacionComunidad({
           <span>
             {gratis
               ? "Unirte a la comunidad y tomar sus cursos completos es gratis."
-              : "Unirte a la comunidad es gratis. Cada curso tiene su módulo 1 gratis; el curso completo se compra una sola vez."}
+              : "Unirte a la comunidad es gratis. Cada curso se compra una sola vez y queda tuyo."}
           </span>
         </li>
       </ul>
@@ -137,8 +137,10 @@ export default function PresentacionComunidad({
           )}
           <p className="nota">
             {primerCurso
-              ? `Te une a la comunidad, te inscribe a «${primerCurso.titulo}» y abre su lección 1. ${gratis ? "Todo el curso es gratis." : "El módulo 1 es gratis."}`
-              : "Unirte es gratis. Cuando la comunidad publique su primer curso, podrás tomar su módulo 1 sin pagar."}
+              ? primerCurso.precio > 0
+                ? `Compras «${primerCurso.titulo}» una sola vez y se abre completo. Unirte a la comunidad es gratis.`
+                : `Te une a la comunidad, te inscribe a «${primerCurso.titulo}» y abre su lección 1. Todo el curso es gratis.`
+              : "Unirte es gratis. Cuando la comunidad publique su primer curso, podrás comprarlo aquí."}
           </p>
           {error && (
             <p className="error" role="alert">

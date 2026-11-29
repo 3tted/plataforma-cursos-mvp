@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { guardarSesion, leerSesion } from "@/lib/cliente";
+import { guardarSesion, leerSesion, moneda } from "@/lib/cliente";
 import { useApp } from "./Contexto";
 
 // Inscribirse a un curso (gratis). Si la persona todavía no está en su
@@ -23,8 +24,19 @@ export default function BotonInscribirse({
   empezar?: boolean;
 }) {
   const router = useRouter();
-  const { usuario, pedirEntrada, enLaComunidad, esCoachDe, unirmeAComunidad, inscribirmeACurso, cambiarCurso, cursos, comunidades, avisar } =
-    useApp();
+  const {
+    usuario,
+    pedirEntrada,
+    enLaComunidad,
+    esCoachDe,
+    unirmeAComunidad,
+    inscribirmeACurso,
+    cambiarCurso,
+    cursos,
+    comunidades,
+    avisar,
+    compraDe,
+  } = useApp();
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const elegido = cursos.find((c) => c.id === curso);
@@ -74,6 +86,22 @@ export default function BotonInscribirse({
     void inscribirme();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al entrar
   }, [usuario, curso]);
+
+  // Como en Hotmart: un curso de pago no se empieza gratis, se compra (no hace falta tener cuenta).
+  const dePago =
+    !!elegido && elegido.precio > 0 && !esCoachDe(elegido.comunidad) && compraDe(curso)?.estado !== "pagado";
+  if (dePago) {
+    const pendiente = compraDe(curso)?.estado === "pendiente";
+    return (
+      <Link href={`/comprar?curso=${encodeURIComponent(curso)}`} className={className}>
+        {pendiente
+          ? "Ver mi ficha de pago"
+          : className.includes("boton-chico")
+            ? `Comprar por ${moneda(elegido.precio)}`
+            : `Comprar el curso por ${moneda(elegido.precio)}`}
+      </Link>
+    );
+  }
 
   return (
     <>

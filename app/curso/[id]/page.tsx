@@ -366,7 +366,7 @@ export default function PaginaLeccion() {
             <span className="bloqueo-icono" data-tipo="pago">
               <IconoBillete width={22} height={22} />
             </span>
-            <h2>Compra el curso para seguir</h2>
+            <h2>Compra el curso para ver esta lección</h2>
             <p className="texto-suave">{leccion.resumen}</p>
             <p>
               Al comprarlo tienes el curso completo para siempre y el asistente te responde con todas sus lecciones. Se

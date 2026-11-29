@@ -7,17 +7,17 @@ import { etiquetaGratis, TODO_GRATIS } from "./gratis";
 export function parteGratis(curso: Curso): string {
   const etiqueta = etiquetaGratis(curso.modulos);
   if (etiqueta === TODO_GRATIS) return "Todo el curso es gratis.";
-  return etiqueta ? `${etiqueta}; el resto, con la membresía.` : "Todo el curso es con la membresía.";
+  return "Se compra una sola vez y queda tuyo.";
 }
 
 /** ¿Todos los cursos de la comunidad son gratis completos? Entonces no se habla de membresía. */
 export const todoGratis = (cursos: Pick<ResumenCurso, "gratis">[]) =>
   cursos.length > 0 && cursos.every((c) => c.gratis === TODO_GRATIS);
 
-/** Debajo del botón de un curso: "Módulo 1 gratis · resto con membresía". */
+/** Debajo del botón de un curso: "Todo el curso gratis" o "Pago único". */
 export function notaGratis(etiqueta: string): string {
   if (etiqueta === TODO_GRATIS) return TODO_GRATIS;
-  return etiqueta ? `${etiqueta} · resto con membresía` : "Todo con membresía";
+  return "Pago único: el curso queda tuyo";
 }
 
 /** Cómo se nombra y se colorea el estado de un alumno en el expediente y en la matriz. */

@@ -176,7 +176,9 @@ export default function PaginaCurso() {
                 <span className="cifra">{base.length}</span>
                 <span className="curso-progreso-total">lecciones · {minutos} min</span>
               </p>
-              <p className="curso-siguiente">Todavía no estás inscrito. Empieza y toma gratis su módulo 1.</p>
+              <p className="curso-siguiente">
+                {curso.precio > 0 ? "Compra el curso para empezar: se paga una sola vez y queda tuyo." : "Todavía no estás inscrito. El curso completo es gratis."}
+              </p>
               <BotonInscribirse curso={cursoId} empezar />
             </>
           ) : (
@@ -267,7 +269,7 @@ export default function PaginaCurso() {
                       <span className="modulo-resumen texto-suave">
                         <span className="cifra">{modulo.lecciones.length}</span> lecciones ·{" "}
                         <span className="cifra">{minutosModulo}</span> min
-                        {modulo.id !== "MC" && (gratis ? " · Gratis" : !tieneAcceso ? " · Para miembros" : "")}
+                        {modulo.id !== "MC" && (gratis ? " · Gratis" : !tieneAcceso ? " · Al comprar el curso" : "")}
                       </span>
                       <span className="modulo-avance texto-suave">
                         {!esCoach && (

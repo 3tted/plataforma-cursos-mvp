@@ -491,7 +491,6 @@ export default function EditorCurso() {
                   <span className="editor-leccion-titulo">{l.titulo || "Lección sin título"}</span>
                   <span className="texto-suave editor-leccion-meta">
                     <span className="cifra">{l.duracion_min}</span> min
-                    {l.gratis && " · Gratis"}
                     {videos[l.id] && " · Video"}
                     {l.repaso.length > 0 && ` · ${l.repaso.length} de repaso`}
                     {l.practica && " · Práctica"}
@@ -517,14 +516,6 @@ export default function EditorCurso() {
                         value={l.duracion_min}
                         onChange={(e) => cambiarLeccion(i, k, { duracion_min: Number(e.target.value) || 1 })}
                       />
-                    </label>
-                    <label className="editor-gratis">
-                      <input
-                        type="checkbox"
-                        checked={l.gratis}
-                        onChange={(e) => cambiarLeccion(i, k, { gratis: e.target.checked })}
-                      />
-                      Gratis (sin membresía)
                     </label>
                     <label className="editor-gratis">
                       <input

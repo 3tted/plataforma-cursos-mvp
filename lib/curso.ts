@@ -195,6 +195,23 @@ export function idLeccionCoach(leccion: LeccionCoach): string {
 // coach pega desde su panel, y el video que la coach haya subido a cada una.
 // El asistente de IA responde con base en todas.
 export async function cargarCurso(id: string = CURSO_PRINCIPAL, opciones: Opciones = {}): Promise<DatosCurso> {
+  return segunPrecio(await cargarCursoCompleto(id, opciones));
+}
+
+/**
+ * Como en Hotmart, un curso de pago no tiene vista previa: ninguna lección se
+ * ve sin comprarlo. Un curso con precio 0 está abierto completo.
+ */
+function segunPrecio(d: DatosCurso): DatosCurso {
+  const gratis = d.curso.precio === 0;
+  if (d.curso.modulos.every((m) => m.lecciones.every((l) => l.gratis === gratis))) return d;
+  return {
+    ...d,
+    curso: { ...d.curso, modulos: d.curso.modulos.map((m) => ({ ...m, lecciones: m.lecciones.map((l) => ({ ...l, gratis })) })) },
+  };
+}
+
+async function cargarCursoCompleto(id: string, opciones: Opciones): Promise<DatosCurso> {
   let base: DatosCurso;
   if (id in ARCHIVOS) {
     base = await cargarCursoDeArchivo(id);

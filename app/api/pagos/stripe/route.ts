@@ -24,8 +24,7 @@ export async function POST(req: Request) {
     evento = stripe().webhooks.constructEvent(await req.text(), firma, secreto);
   } catch (e) {
     // El motivo (sin datos sensibles) queda en la respuesta para verlo en el panel de Stripe.
-    const motivo = e instanceof Error ? e.message.split("
-")[0] : "error desconocido";
+    const motivo = e instanceof Error ? e.message.split(/\r?\n/)[0] : "error desconocido";
     console.error("Webhook de Stripe rechazado:", motivo);
     return new Response(`Firma no válida: ${motivo}`, { status: 400 });
   }

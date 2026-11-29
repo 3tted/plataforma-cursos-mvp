@@ -46,7 +46,7 @@ export default function PaginaLeccion() {
     tieneAcceso,
     setLeccionContexto,
     setPreguntaPendiente,
-    pagoPendiente,
+    compraDe,
     cursos,
     cursoId,
     cambiarCurso,
@@ -120,9 +120,9 @@ export default function PaginaLeccion() {
   const siguienteBloqueada = !!siguiente && !siguiente.gratis && !tieneAcceso;
   const cursoTerminado = !leccion.deCoach && completadasBase === base.length;
   const sinExamen = !!datos.curso.sinExamen;
-  const precio = moneda(datos.comunidad.precio_mensual);
-  const enlaceMembresia = (desde: string) => `/membresia?leccion=${desde}`;
-  const textoUnirse = pagoPendiente ? "Ver mi ficha de pago" : `Activar membresía por ${precio} al mes`;
+  const precio = moneda(datos.curso.precio);
+  const enlaceMembresia = (desde: string) => `/comprar?curso=${encodeURIComponent(datos.curso.id)}&leccion=${desde}`;
+  const textoUnirse = compraDe(datos.curso.id)?.estado === "pendiente" ? "Ver mi ficha de pago" : `Comprar el curso por ${precio}`;
 
   // Pestañas del contenido: solo las que esta lección tiene.
   const preguntasRepaso = leccion.deCoach ? 0 : (evaluaciones?.repaso[leccion.id]?.length ?? 0);
@@ -307,7 +307,7 @@ export default function PaginaLeccion() {
                               {lHecha
                                 ? " (completada)"
                                 : lBloqueada
-                                  ? " (con membresía)"
+                                  ? " (de pago)"
                                   : lManana
                                     ? " (se abre mañana)"
                                     : " (se abre al terminar la anterior)"}
@@ -366,22 +366,16 @@ export default function PaginaLeccion() {
             <span className="bloqueo-icono" data-tipo="pago">
               <IconoBillete width={22} height={22} />
             </span>
-            <h2>Esta lección es con membresía</h2>
+            <h2>Compra el curso para seguir</h2>
             <p className="texto-suave">{leccion.resumen}</p>
             <p>
-              Con la membresía tienes el curso completo y el asistente te responde con todas las lecciones. Se paga en
-              efectivo en OXXO, por transferencia SPEI o con Mercado Pago.
+              Al comprarlo tienes el curso completo para siempre y el asistente te responde con todas sus lecciones. Se
+              paga una sola vez con tarjeta, en efectivo en OXXO o por transferencia SPEI, sin crear una cuenta antes.
             </p>
             <div className="bloqueo-acciones">
-              {esVisitante ? (
-                <button type="button" className="boton" onClick={() => pedirEntrada("alumno")}>
-                  Entra para activar la membresía
-                </button>
-              ) : (
-                <Link href={enlaceMembresia(leccion.id)} className="boton">
-                  {textoUnirse}
-                </Link>
-              )}
+              <Link href={enlaceMembresia(leccion.id)} className="boton">
+                {textoUnirse}
+              </Link>
               <button type="button" className="enlace" onClick={() => preguntar(`¿De qué trata «${leccion.titulo}»?`)}>
                 Pregúntale al asistente de qué trata
               </button>
@@ -603,7 +597,7 @@ export default function PaginaLeccion() {
                           .slice(numeroModulo)
                           .filter((m) => m.id !== "MC")
                           .map((m) => m.titulo)
-                          .join(" y ")}) es con membresía.
+                          .join(" y ")}) es parte del curso de pago.
                       </p>
                     )}
                   </div>
@@ -638,7 +632,7 @@ export default function PaginaLeccion() {
                 {siguienteBloqueada && (
                   <>
                     <IconoBillete width={14} height={14} />
-                    <span className="sr-only"> (con membresía)</span>
+                    <span className="sr-only"> (de pago)</span>
                   </>
                 )}
                 <IconoFlechaDer width={14} height={14} />
@@ -705,7 +699,7 @@ export default function PaginaLeccion() {
                 <>
                   <small>
                     Siguiente lección · <span className="cifra">{siguiente.duracion_min}</span> min
-                    {siguienteBloqueada && " · con membresía"}
+                    {siguienteBloqueada && " · de pago"}
                   </small>
                   <strong>{siguiente.titulo}</strong>
                 </>

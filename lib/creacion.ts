@@ -137,6 +137,7 @@ export function nuevoCurso(
     preguntas_sugeridas: [],
     modulos: [{ id: "M1", titulo: "", lecciones: [leccionVacia(a)] }],
     examen: [],
+    precio: (a.comunidadesCoach ?? []).find((c) => c.id === comunidad)?.precio_mensual ?? 490,
     autor,
     empresa,
     creadoEn: ahora,
@@ -235,6 +236,9 @@ export function aplicarEdicion(a: Almacen, actual: CursoCreado, entrada: Record<
     modulos,
     examen: (Array.isArray(entrada.examen) ? entrada.examen : []).slice(0, MAX_PREGUNTAS).map((p) => pregunta(a, p, "KF", ids)),
     sinExamen: entrada.sinExamen === true || undefined,
+    ...(Number.isFinite(Number(entrada.precio)) && entrada.precio !== "" && entrada.precio !== null
+      ? { precio: Math.min(Math.max(Math.round(Number(entrada.precio)), 0), 100_000) }
+      : {}),
     actualizadoEn: new Date().toISOString(),
   };
 }

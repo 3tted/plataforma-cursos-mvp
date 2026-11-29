@@ -3169,6 +3169,77 @@ button.boton:disabled:hover {
   }
 }
 
+/* ---------- Compra de un curso (app/comprar) ---------- */
+
+/* Una sola columna: arriba el curso que se compra, abajo el pago. */
+.pagina-compra {
+  display: grid;
+  gap: 20px;
+  max-width: 680px;
+  margin-inline: auto;
+}
+
+.compra-resumen {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 22px;
+  padding: 20px;
+  align-items: start;
+}
+
+.compra-portada {
+  border-radius: var(--radio-control);
+}
+
+.compra-resumen-texto {
+  display: grid;
+  gap: 4px;
+}
+
+.compra-resumen-texto h1 {
+  font-size: var(--t-title);
+  line-height: 1.2;
+}
+
+.compra-etiqueta {
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--tinta-2);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.compra-resumen .incluye {
+  margin-top: 10px;
+}
+
+.compra-forma {
+  display: grid;
+  gap: 14px;
+}
+
+.compra-forma h2 {
+  font-size: var(--t-title);
+}
+
+.compra-mensaje {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.compra-correo {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+@media (max-width: 600px) {
+  .compra-resumen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ---------- Membresía ---------- */
 
 .pagina-membresia {

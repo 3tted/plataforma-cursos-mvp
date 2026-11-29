@@ -77,7 +77,8 @@ async function cargarCursoDeArchivo(id: string): Promise<DatosCurso> {
       lecciones: await Promise.all(m.lecciones.map(cargarLeccion)),
     })),
   );
-  const datos = { comunidad: archivo.comunidad ?? principal.comunidad, curso: { ...archivo.curso, modulos } };
+  const comunidad = archivo.comunidad ?? principal.comunidad;
+  const datos = { comunidad, curso: { ...archivo.curso, precio: archivo.curso.precio ?? comunidad.precio_mensual, modulos } };
   cacheBase.set(id, datos);
   return datos;
 }
@@ -137,6 +138,7 @@ export function datosDeCursoCreado(c: CursoCreado, comunidad: Comunidad): DatosC
       ...(c.foto ? { foto: c.foto } : {}),
       ...(c.descargas?.length ? { descargas: c.descargas } : {}),
       ...(c.sinExamen ? { sinExamen: true } : {}),
+      precio: c.precio ?? comunidad.precio_mensual,
       titulo: c.titulo,
       subtitulo: c.subtitulo,
       aprenderas: c.aprenderas,
@@ -307,6 +309,7 @@ export function resumenDe({ curso, comunidad }: DatosCurso): ResumenCurso {
     publicado: !curso.sinPublicar,
     ...(curso.foto ? { foto: curso.foto } : {}),
     ...(curso.sinExamen ? { sinExamen: true } : {}),
+    precio: curso.precio,
   };
 }
 

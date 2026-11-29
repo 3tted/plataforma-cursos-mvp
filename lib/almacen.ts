@@ -30,6 +30,7 @@ import type {
   VideoFuente,
   TallerCurso,
   VideoLeccion,
+  Compra,
 } from "./tipos";
 
 // Almacén del prototipo: un documento JSON, en un archivo o en Redis (ver
@@ -88,6 +89,8 @@ export interface Almacen {
   invitaciones?: Invitacion[];
   /** Cursos que la coach arma platicando con la IA, antes de crearlos (lib/taller.ts). */
   talleres?: TallerCurso[];
+  /** Compras de cursos (pagos simulados). Opcional: llegó con la compra por curso. */
+  compras?: Compra[];
 }
 
 const DIRECTORIO =
@@ -174,6 +177,7 @@ async function sembrar(): Promise<Almacen> {
   };
   migrarACuentas(almacen);
   await sumarEjemplos(almacen);
+  preciosPorCurso(almacen);
   return almacen;
 }
 
@@ -380,7 +384,23 @@ async function cargar(): Promise<{ almacen: Almacen; version: string | null; cam
   if (await sumarSemillasNuevas(almacen)) cambiado = true;
   if (migrarACuentas(almacen)) cambiado = true;
   if (await sumarEjemplos(almacen)) cambiado = true;
+  if (preciosPorCurso(almacen)) cambiado = true;
   return { almacen, version, cambiado };
+}
+
+// Antes se pagaba una membresía por comunidad; ahora cada curso tiene su
+// precio. Los cursos que no lo tienen toman el de la membresía de su
+// comunidad (o quedan gratis si todas sus lecciones ya lo eran).
+function preciosPorCurso(almacen: Almacen): boolean {
+  let cambiado = false;
+  for (const c of almacen.cursosCoach ?? []) {
+    if (typeof c.precio === "number") continue;
+    const lecciones = c.modulos.flatMap((m) => m.lecciones);
+    const comunidad = (almacen.comunidadesCoach ?? []).find((x) => x.id === c.comunidad);
+    c.precio = lecciones.length > 0 && lecciones.every((l) => l.gratis) ? 0 : (comunidad?.precio_mensual ?? 490);
+    cambiado = true;
+  }
+  return cambiado;
 }
 
 // Las comunidades que llegan después (por ejemplo, Vende por WhatsApp)

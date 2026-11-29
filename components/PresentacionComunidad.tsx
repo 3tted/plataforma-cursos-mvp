@@ -65,7 +65,6 @@ export default function PresentacionComunidad({
 
   if (!comunidad) return null;
   const primerCurso = cursosComunidad[0];
-  const precio = moneda(comunidad.precio_mensual);
   const totalLecciones = cursosComunidad.reduce((s, c) => s + c.lecciones.length, 0);
   // Si todos sus cursos son gratis completos, no se habla de membresía.
   const gratis = todoGratis(cursosComunidad);
@@ -99,7 +98,7 @@ export default function PresentacionComunidad({
           <span>
             {gratis
               ? "Unirte a la comunidad y tomar sus cursos completos es gratis."
-              : "Unirte a la comunidad es gratis. Cada curso tiene su módulo 1 gratis; el resto se desbloquea con la membresía."}
+              : "Unirte a la comunidad es gratis. Cada curso tiene su módulo 1 gratis; el curso completo se compra una sola vez."}
           </span>
         </li>
       </ul>
@@ -241,7 +240,7 @@ export default function PresentacionComunidad({
 
       <ul className="presentacion-datos">
         <li>
-          <IconoBillete width={20} height={20} /> {gratis ? "Gratis" : `Membresía ${precio}/mes`}
+          <IconoBillete width={20} height={20} /> {gratis ? "Gratis" : "Comunidad gratis · cursos de pago único"}
         </li>
         <li>
           <IconoComunidad width={20} height={20} /> <span className="cifra">{miembros ?? <span className="esqueleto esqueleto-cifra" aria-label="Cargando" />}</span>{" "}

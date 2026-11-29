@@ -23,9 +23,8 @@ import type {
   EstadoPlataforma,
   Leccion,
   MarcaEmpresa,
-  MetodoPago,
   Modulo,
-  Pago,
+  CompraPublica,
   ResumenCurso,
   Rol,
 } from "@/lib/tipos";
@@ -47,11 +46,6 @@ const AVISOS_GOOGLE: Record<string, string> = {
   invitacion: "Entraste, pero la invitación ya no sirve: ya se usó o venció. Pide una nueva.",
   "sin-configurar": "La entrada con Google todavía no está configurada en este servidor. Entra con tu correo.",
 };
-
-export interface Membresia {
-  metodo: MetodoPago;
-  desde: string;
-}
 
 export interface MensajeChat {
   role: "user" | "assistant";
@@ -127,14 +121,12 @@ interface ContextoApp {
   inscribirmeACurso: (curso: string) => Promise<void>;
   estado: EstadoPlataforma | null;
   lecciones: (Leccion & { modulo: Modulo })[];
-  /** Membresía de la comunidad que se está viendo (cada comunidad cobra la suya). */
-  membresia: Membresia | null;
-  /** Activa o quita la membresía de la comunidad que se está viendo. */
-  activarMembresia: (m: Membresia | null) => void;
-  membresiaEn: (comunidad: string) => Membresia | null;
-  /** Ficha OXXO o SPEI generada y todavía sin pagar: sobrevive a recargas. */
-  pagoPendiente: Pago | null;
-  guardarPagoPendiente: (p: Pago | null) => void;
+  /** Compras de cursos de la cuenta con sesión (guardadas en el servidor). */
+  compras: CompraPublica[];
+  /** La compra de un curso: la pagada o, si no hay, la pendiente (null si no hay). */
+  compraDe: (curso: string) => CompraPublica | null;
+  recargarCompras: () => Promise<void>;
+  /** Acceso completo al curso activo: su coach, un curso gratis o un curso comprado. */
   tieneAcceso: boolean;
   completadas: string[];
   /** Cuándo completó cada lección (ISO), para las que se abren al día siguiente. */
@@ -157,7 +149,7 @@ interface ContextoApp {
   setPreguntaPendiente: (p: string | null) => void;
   borrador: Borrador | null;
   setBorrador: (b: Borrador | null) => void;
-  /** Lección que llevó a la alumna a pagar: al activar la membresía se vuelve ahí. */
+  /** Lección que llevó a la alumna a comprar: al confirmarse el pago se vuelve ahí. */
   leccionDeseada: string | null;
   guardarLeccionDeseada: (id: string | null) => void;
 }
@@ -165,8 +157,9 @@ interface ContextoApp {
 const Contexto = createContext<ContextoApp | null>(null);
 
 const CLAVES = {
-  /** De quién es lo guardado en este navegador (avance, membresías): si entra otra cuenta, se borra. */
+  /** De quién es lo guardado en este navegador (avance): si entra otra cuenta, se borra. */
   usuario: "fc.usuario",
+  /** De antes de la compra por curso: se borra al salir. */
   membresia: "fc.membresia",
   completadas: "fc.completadas",
   fechasCompletadas: "fc.fechasCompletadas",
@@ -181,6 +174,7 @@ const CLAVES = {
 
 /** Lo que este navegador guarda por persona (se borra si entra otra). */
 const CLAVES_PERSONALES = ["membresia", "completadas", "fechasCompletadas", "vistos", "repasados", "pagoPendiente", "leccionDeseada"] as const;
+
 
 /**
  * Anota de quién es lo guardado en el navegador. Si entra otra cuenta (o
@@ -221,8 +215,7 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
   const [cursoId, setCursoId] = useState(CURSO_PRINCIPAL);
   const [inscripcion, setInscripcion] = useState<EstadoInscripcion | null>(null);
   const [estado, setEstado] = useState<EstadoPlataforma | null>(null);
-  const [membresias, setMembresias] = useState<Record<string, Membresia>>({});
-  const [pagoPendiente, setPagoPendiente] = useState<Pago | null>(null);
+  const [compras, setCompras] = useState<CompraPublica[]>([]);
   const [completadas, setCompletadas] = useState<string[]>([]);
   const [fechasCompletadas, setFechasCompletadas] = useState<Record<string, string>>({});
   const [vistos, setVistos] = useState<string[]>([]);
@@ -286,18 +279,6 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
         }
       }
 
-      // Antes había una sola membresía (de Finanzas Claras); ahora hay una por comunidad.
-      const guardadas = leerLocal<Membresia | Record<string, Membresia>>(CLAVES.membresia);
-      setMembresias(
-        !guardadas ? {} : "metodo" in guardadas ? { [COMUNIDAD_PRINCIPAL]: guardadas as Membresia } : (guardadas as Record<string, Membresia>),
-      );
-      const pendiente = leerLocal<Pago>(CLAVES.pagoPendiente);
-      // Una ficha vencida ya no sirve para pagar: se descarta.
-      if (pendiente && (!pendiente.venceEn || Date.parse(pendiente.venceEn) > Date.now())) {
-        setPagoPendiente(pendiente);
-      } else if (pendiente) {
-        guardarLocal(CLAVES.pagoPendiente, null);
-      }
       setCompletadas(leerLocal<string[]>(CLAVES.completadas) ?? []);
       setFechasCompletadas(leerLocal<Record<string, string>>(CLAVES.fechasCompletadas) ?? {});
       setVistos(leerLocal<string[]>(CLAVES.vistos) ?? []);
@@ -343,13 +324,10 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
   const guardarUsuario = useCallback((u: Usuario) => {
     if (quedarseCon(u)) {
       // Entró otra persona: lo que recordaba el navegador era de la anterior.
-      setMembresias({});
       setCompletadas([]);
-    setFechasCompletadas({});
       setFechasCompletadas({});
       setVistos([]);
       setRepasados([]);
-      setPagoPendiente(null);
       setLeccionDeseada(null);
       setChat([]);
       setChatGeneral([]);
@@ -359,7 +337,7 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
     setPidiendoUsuario(false);
   }, []);
 
-  // El avance y la membresía de prueba viven en el navegador: al salir se
+  // El avance vive también en el navegador: al salir se
   // borran para que quien entre después no los herede.
   const cerrarSesion = useCallback(() => {
     void api("/api/sesion", { method: "DELETE" }).catch(() => undefined);
@@ -377,12 +355,11 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
     guardarSesion(CLAVES.chat, null);
     guardarSesion(CLAVES.chatGeneral, null);
     setUsuario(null);
-    setMembresias({});
+    setCompras([]);
     setCompletadas([]);
     setFechasCompletadas({});
     setVistos([]);
     setRepasados([]);
-    setPagoPendiente(null);
     setLeccionDeseada(null);
     setChat([]);
     setChatGeneral([]);
@@ -428,21 +405,38 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
   );
   const inscribirmeACurso = useCallback((curso: string) => inscribir("curso", { curso }), [inscribir]);
 
-  const activarMembresia = useCallback(
-    (m: Membresia | null) => {
-      setMembresias((todas) => {
-        const nuevas = { ...todas };
-        if (m) nuevas[comunidadId] = m;
-        else delete nuevas[comunidadId];
-        guardarLocal(CLAVES.membresia, nuevas);
-        return nuevas;
-      });
-      // Quien paga la membresía queda unido a esa comunidad.
-      if (m && usuario?.rol === "alumno" && inscripcion && !inscripcion.comunidades.includes(comunidadId)) {
-        void inscribir("comunidad", { comunidad: comunidadId }).catch(() => undefined);
-      }
+  // Las compras de cursos se guardan en el servidor; al comprar, la persona
+  // también queda unida a la comunidad e inscrita al curso.
+  const recargarCompras = useCallback(async () => {
+    if (!usuario) return setCompras([]);
+    const [lista, estadoInscripcion] = await Promise.all([
+      api<CompraPublica[]>("/api/compras").catch(() => null),
+      api<EstadoInscripcion>("/api/inscripcion").catch(() => null),
+    ]);
+    if (lista) setCompras(lista);
+    if (estadoInscripcion) setInscripcion(estadoInscripcion);
+  }, [usuario]);
+
+  useEffect(() => {
+    if (!listo || !usuario) {
+      setCompras([]);
+      return;
+    }
+    let vigente = true;
+    api<CompraPublica[]>("/api/compras")
+      .then((lista) => vigente && setCompras(lista))
+      .catch(() => vigente && setCompras([]));
+    return () => {
+      vigente = false;
+    };
+  }, [listo, usuario?.nombre]);
+
+  const compraDe = useCallback(
+    (curso: string) => {
+      const suyas = compras.filter((c) => c.curso === curso);
+      return suyas.find((c) => c.estado === "pagado") ?? suyas.find((c) => !c.venceEn || Date.parse(c.venceEn) > Date.now()) ?? null;
     },
-    [usuario?.rol, inscripcion, inscribir, comunidadId],
+    [compras],
   );
 
   // Pasar a una comunidad es pasar a uno de sus cursos: el inscrito o el primero.
@@ -454,11 +448,6 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
     },
     [cursos, inscripcion, cambiarCurso],
   );
-
-  const guardarPagoPendiente = useCallback((p: Pago | null) => {
-    setPagoPendiente(p);
-    guardarLocal(CLAVES.pagoPendiente, p);
-  }, []);
 
   useEffect(() => {
     if (listo) guardarSesion(CLAVES.chat, chat.length ? chat.slice(-30) : null);
@@ -601,8 +590,6 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
     (comunidad: string) => esCoachDe(comunidad) || Boolean(inscripcion?.comunidades.includes(comunidad)),
     [esCoachDe, inscripcion],
   );
-  const membresiaEn = useCallback((comunidad: string) => membresias[comunidad] ?? null, [membresias]);
-  const membresia = membresias[comunidadId] ?? null;
   const cursosComunidad = useMemo(() => cursos.filter((c) => c.comunidad === comunidadId), [cursos, comunidadId]);
   const temaDe = useCallback(
     (comunidad: string) => comunidades.find((c) => c.id === comunidad)?.tema ?? "Finanzas",
@@ -665,12 +652,10 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
     inscribirmeACurso,
     estado,
     lecciones,
-    membresia,
-    activarMembresia,
-    membresiaEn,
-    pagoPendiente,
-    guardarPagoPendiente,
-    tieneAcceso: coachAqui || membresia !== null,
+    compras,
+    compraDe,
+    recargarCompras,
+    tieneAcceso: coachAqui || datos?.curso.precio === 0 || compraDe(cursoId)?.estado === "pagado",
     completadas,
     fechasCompletadas,
     alternarCompletada,

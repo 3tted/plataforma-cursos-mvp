@@ -15,7 +15,6 @@ import { api, fechaCorta, hace, moneda } from "@/lib/cliente";
 import { agrupar, sinResolver } from "@/lib/preguntas";
 import type { LeccionCoach, MatrizAlumnos as Matriz, ResumenCoach } from "@/lib/tipos";
 
-const NOMBRE_METODO = { oxxo: "OXXO", spei: "SPEI", mercadopago: "Mercado Pago" } as const;
 
 // El resumen se reparte en pestañas para no tener nueve bloques en un solo
 // scroll. Cada una tiene su dirección (#alumnos, #preguntas…) para llegar
@@ -532,7 +531,7 @@ export default function PaginaCoach() {
           <section className="tarjeta" aria-labelledby="pagos-titulo">
             <h2 id="pagos-titulo">Pagos (simulados)</h2>
             {resumen && resumen.pagos.length === 0 ? (
-              <p className="vacio">Todavía no hay pagos. Entra como alumno y prueba la membresía.</p>
+              <p className="vacio">Todavía no hay pagos. Abre un curso de pago sin sesión y prueba comprarlo.</p>
             ) : (
               <div className="tabla-desplazable">
                 <table className="tabla-pagos">
@@ -540,6 +539,7 @@ export default function PaginaCoach() {
                     <tr>
                       <th>Fecha</th>
                       <th>Alumno</th>
+                      <th>Curso</th>
                       <th>Método</th>
                       <th>Monto</th>
                       <th>Estado</th>
@@ -550,7 +550,8 @@ export default function PaginaCoach() {
                       <tr key={p.id}>
                         <td>{fechaCorta(p.creadoEn)}</td>
                         <td>{p.autor}</td>
-                        <td>{NOMBRE_METODO[p.metodo]}</td>
+                        <td>{p.concepto}</td>
+                        <td>{p.metodo}</td>
                         <td className="numero">{moneda(p.monto)}</td>
                         <td>
                           <span className={p.estado === "pagado" ? "pastilla pastilla-ok" : "pastilla"}>

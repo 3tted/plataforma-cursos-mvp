@@ -67,7 +67,7 @@ export default function InicioAlumno() {
   const terminado = base.length > 0 && !pendiente;
   const numero = pendiente ? base.indexOf(pendiente) + 1 : base.length;
   const examen = expediente?.examen;
-  const precio = moneda(datos?.comunidad.precio_mensual ?? 490);
+  const precio = moneda(datos?.curso.precio ?? 0);
   const comunidad = datos?.comunidad;
 
   const preguntar = (pregunta: string) => {
@@ -218,8 +218,8 @@ export default function InicioAlumno() {
                 <span className="cifra">{pendiente.duracion_min}</span> min
               </p>
               {bloqueada ? (
-                <Link href="/membresia" className="boton">
-                  Desbloquear por {precio} al mes <IconoFlechaDer width={16} height={16} />
+                <Link href={`/comprar?curso=${encodeURIComponent(datos?.curso.id ?? "")}`} className="boton">
+                  Comprar el curso por {precio} <IconoFlechaDer width={16} height={16} />
                 </Link>
               ) : (
                 <Link href={`/curso/${pendiente.id}`} className="boton">

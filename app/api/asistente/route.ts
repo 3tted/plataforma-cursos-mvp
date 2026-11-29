@@ -1,4 +1,6 @@
-import { modificar, nuevoId } from "@/lib/almacen";
+import { consultar, modificar, nuevoId } from "@/lib/almacen";
+import { comproCurso } from "@/lib/compras";
+import { empresaDeDatos } from "@/lib/permisos";
 import {
   iaDisponible,
   mensajeDeError,
@@ -202,11 +204,15 @@ export const POST = manejar(async (req: Request) => {
       : respuestaClaude(responderGeneralConClaude(pregunta, historial), nadaQueRegistrar);
   }
 
-  const autor = (await cuentaDe(req))?.nombre ?? "Anónimo";
-  // En el prototipo la membresía vive en el navegador y llega con la pregunta.
-  // En la Fase 2 se valida con la sesión, del lado del servidor.
-  const miembro = datos.miembro === true;
+  const cuenta = await cuentaDe(req);
+  const autor = cuenta?.nombre ?? "Anónimo";
   const curso = await cargarCurso(await idCurso(datos.curso));
+  // El acceso completo se revisa en el servidor: curso gratis, su coach o una compra pagada.
+  const miembro =
+    curso.curso.precio === 0 ||
+    (!!cuenta &&
+      ((cuenta.rol === "coach" && cuenta.empresa === empresaDeDatos(curso)) ||
+        (await consultar((a) => comproCurso(a, cuenta.id, curso.curso.id)))));
   const leccionActual =
     typeof datos.leccion === "string" &&
     curso.curso.modulos.some((m) => m.lecciones.some((l) => l.id === datos.leccion))

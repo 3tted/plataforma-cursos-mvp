@@ -26,14 +26,14 @@ function Cita({ id }: { id: string }) {
     <Link
       className="cita"
       href={`/curso/${id}`}
-      title={bloqueada ? `${leccion.titulo} (lección con membresía)` : leccion.titulo}
+      title={bloqueada ? `${leccion.titulo} (lección de pago)` : leccion.titulo}
       data-bloqueada={bloqueada}
     >
       <span className="cita-id">{id}</span>
       {bloqueada && (
         <span className="cita-candado">
           <IconoBillete width={13} height={13} />
-          <span className="sr-only">Lección con membresía:</span>
+          <span className="sr-only">Lección de pago:</span>
         </span>
       )}
       <span className="cita-titulo">{leccion.titulo}</span>

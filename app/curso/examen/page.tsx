@@ -240,15 +240,15 @@ export default function PaginaExamen() {
                 {!l.gratis && !tieneAcceso && (
                   <>
                     <IconoBillete width={14} height={14} />
-                    <span className="sr-only"> (con membresía)</span>
+                    <span className="sr-only"> (de pago)</span>
                   </>
                 )}
               </li>
             ))}
           </ul>
           {bloqueadas && (
-            <Link href="/membresia" className="boton">
-              Activar membresía por {moneda(datos.comunidad.precio_mensual)} al mes
+            <Link href={`/comprar?curso=${encodeURIComponent(datos.curso.id)}`} className="boton">
+              Comprar el curso por {moneda(datos.curso.precio)}
             </Link>
           )}
         </section>

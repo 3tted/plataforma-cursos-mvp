@@ -24,7 +24,7 @@ export default function PaginaComunidad({ id }: { id: string }) {
     datos,
     tieneAcceso,
     usuario,
-    pagoPendiente,
+    compraDe,
     inscripcionLista,
     enComunidad,
     comunidadId,
@@ -104,7 +104,7 @@ export default function PaginaComunidad({ id }: { id: string }) {
   const comunidad = datos?.comunidad;
   // Las coaches de la empresa de una comunidad creada en la plataforma le agregan cursos desde aquí.
   const esDuena = coachAqui && !COMUNIDADES.some((c) => c.id === comunidadId);
-  const precio = moneda(comunidad?.precio_mensual ?? 490);
+  const precio = moneda(datos?.curso.precio ?? 0);
   // Un alumno que todavía no publica nada empieza presentándose, como pide el anuncio fijado.
   const primeraVez =
     usuario?.rol === "alumno" && !!publicaciones && !publicaciones.some((p) => p.autor === usuario.nombre);
@@ -262,21 +262,21 @@ export default function PaginaComunidad({ id }: { id: string }) {
           <PreguntaRapida />
         </section>
 
-        {usuario?.rol === "alumno" && !tieneAcceso && !todoGratis(cursosComunidad) && (
-          <section className="lateral-bloque tarjeta-membresia" aria-label="Membresía">
-            <h2>Membresía</h2>
+        {usuario?.rol === "alumno" && !tieneAcceso && datos && datos.curso.precio > 0 && (
+          <section className="lateral-bloque tarjeta-membresia" aria-label="Comprar el curso">
+            <h2>{datos.curso.titulo}</h2>
             <p className="precio">
-              {precio} <span>al mes</span>
+              {precio} <span>pago único</span>
             </p>
-            <p className="texto-suave">
-              {cursosComunidad.length > 1 ? `Los ${cursosComunidad.length} cursos de la comunidad` : "El curso completo"}, la comunidad y el
-              asistente. Paga con OXXO, SPEI o Mercado Pago.
-            </p>
-            <Link href="/membresia" className="boton boton-secundario boton-bloque solo-movil">
-              {pagoPendiente ? "Ver mi ficha de pago" : `Activar membresía por ${precio} al mes`}
+            <p className="texto-suave">El curso completo, para siempre, con su asistente. Paga con tarjeta, OXXO o SPEI.</p>
+            <Link
+              href={`/comprar?curso=${encodeURIComponent(datos.curso.id)}`}
+              className="boton boton-secundario boton-bloque solo-movil"
+            >
+              {compraDe(datos.curso.id)?.estado === "pendiente" ? "Ver mi ficha de pago" : `Comprar el curso por ${precio}`}
             </Link>
-            <Link href="/membresia" className="enlace solo-escritorio lateral-enlace">
-              {pagoPendiente ? "Ver mi ficha de pago" : "Ver qué incluye y cómo se paga"}
+            <Link href={`/comprar?curso=${encodeURIComponent(datos.curso.id)}`} className="enlace solo-escritorio lateral-enlace">
+              {compraDe(datos.curso.id)?.estado === "pendiente" ? "Ver mi ficha de pago" : "Ver qué incluye y comprarlo"}
             </Link>
           </section>
         )}

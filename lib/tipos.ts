@@ -246,6 +246,8 @@ export interface Curso {
   sinExamen?: boolean;
   /** Material del curso para descargar (por ejemplo, un workbook en PDF). */
   descargas?: DescargaCurso[];
+  /** Precio del curso en pesos, pago único. 0: el curso completo es gratis. */
+  precio: number;
 }
 
 export interface DescargaCurso {
@@ -305,6 +307,8 @@ export interface CursoCreado {
   foto?: string;
   /** Material del curso para descargar (por ejemplo, un workbook en PDF). */
   descargas?: DescargaCurso[];
+  /** Precio en pesos, pago único (0: gratis). Los de antes lo toman de la membresía de su comunidad. */
+  precio?: number;
   titulo: string;
   subtitulo: string;
   aprenderas: string[];
@@ -519,6 +523,8 @@ export interface ResumenCurso {
   foto?: string;
   /** Sin examen final. */
   sinExamen?: boolean;
+  /** Precio en pesos, pago único (0: gratis). */
+  precio: number;
 }
 
 export type Categoria = "Anuncios" | "Dudas" | "Logros" | "Presentaciones" | "General";
@@ -583,6 +589,43 @@ export interface Tendencias {
 
 export type MetodoPago = "oxxo" | "spei" | "mercadopago";
 
+/** Cómo se paga un curso: con tarjeta se cobra al momento; OXXO y SPEI quedan pendientes hasta que se paga la ficha. */
+export type MetodoCompra = "tarjeta" | "oxxo" | "spei";
+
+/** Compra de un curso (PAGOS SIMULADOS). Se identifica con un UID que no se puede adivinar. */
+export interface Compra {
+  uid: string;
+  curso: string;
+  comunidad: string;
+  /** Id de la cuenta que compra. */
+  cuenta: string;
+  nombre: string;
+  correo: string;
+  metodo: MetodoCompra;
+  monto: number;
+  estado: "pendiente" | "pagado";
+  referencia: string;
+  clabe?: string;
+  venceEn?: string;
+  creadaEn: string;
+  pagadaEn?: string;
+}
+
+/** Un pago en el panel de la coach: una compra de curso o una membresía de antes. */
+export interface PagoResumen {
+  id: string;
+  creadoEn: string;
+  autor: string;
+  /** Título del curso comprado ("Membresía" en los pagos de antes). */
+  concepto: string;
+  metodo: string;
+  monto: number;
+  estado: "pendiente" | "pagado";
+}
+
+/** Lo que ve el navegador de una compra (sin el id de la cuenta). */
+export type CompraPublica = Omit<Compra, "cuenta"> & { cursoTitulo: string; comunidadNombre: string };
+
 export interface Pago {
   id: number;
   /** Comunidad de la membresía; sin este dato, la principal. */
@@ -614,7 +657,8 @@ export interface ResumenCoach {
   leccionesConsultadas: { id: string; total: number }[];
   /** Título de cada lección citada, sea del curso que sea (el asistente general cita de todos). */
   titulos: Record<string, string>;
-  pagos: Pago[];
+  /** Compras de cursos (y membresías de antes) de la comunidad, las más recientes primero. */
+  pagos: PagoResumen[];
   ingresosSimulados: number;
   leccionesCoach: LeccionCoach[];
 }

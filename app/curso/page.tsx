@@ -36,7 +36,7 @@ export default function PaginaCurso() {
     tieneAcceso,
     errorDatos,
     recargarCurso,
-    pagoPendiente,
+    compraDe,
     usuario,
     cursoId,
     cambiarCurso,
@@ -221,10 +221,10 @@ export default function PaginaCurso() {
       {!tieneAcceso && (
         <div className="aviso">
           <p>
-            <strong>{parteGratis(datos.curso)}</strong> La membresía se paga con OXXO, SPEI o Mercado Pago.
+            <strong>{parteGratis(datos.curso)}</strong> El curso completo se paga una sola vez con tarjeta, OXXO o SPEI.
           </p>
-          <Link href="/membresia" className="boton boton-chico boton-secundario">
-            {pagoPendiente ? "Ver mi ficha de pago" : `Activar membresía por ${moneda(comunidad.precio_mensual)} al mes`}
+          <Link href={`/comprar?curso=${encodeURIComponent(datos.curso.id)}`} className="boton boton-chico boton-secundario">
+            {compraDe(datos.curso.id)?.estado === "pendiente" ? "Ver mi ficha de pago" : `Comprar el curso por ${moneda(datos.curso.precio)}`}
           </Link>
         </div>
       )}

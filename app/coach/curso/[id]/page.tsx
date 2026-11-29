@@ -414,6 +414,25 @@ export default function EditorCurso() {
             placeholder="Por ejemplo: Ninguno."
           />
         </label>
+        <label className="campo campo-precio">
+          <span>Precio del curso (MXN, pago único)</span>
+          <input
+            type="number"
+            min={0}
+            max={100000}
+            step={10}
+            inputMode="numeric"
+            value={curso.precio ?? ""}
+            onChange={(e) =>
+              cambiar((c) => ({ ...c, precio: e.target.value === "" ? undefined : Math.max(0, Math.round(Number(e.target.value))) }))
+            }
+            aria-describedby="precio-nota"
+          />
+          <span className="nota" id="precio-nota">
+            Tus alumnos lo pagan una sola vez y el curso queda suyo. Con 0, el curso completo es gratis. La comunidad siempre es
+            gratis.
+          </span>
+        </label>
       </section>
 
       <SeccionDiagnostico curso={curso.id} sinGuardar={sinGuardar} />

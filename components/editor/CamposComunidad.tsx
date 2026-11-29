@@ -78,18 +78,6 @@ export default function CamposComunidad({
             ))}
           </select>
         </label>
-        <label className="campo">
-          <span>Membresía al mes (MXN)</span>
-          <input
-            type="number"
-            min={50}
-            max={5000}
-            step={10}
-            value={forma.precio_mensual}
-            onChange={poner("precio_mensual")}
-            required
-          />
-        </label>
       </div>
       <label className="campo">
         <span>Tu título (aparece junto a tu nombre)</span>

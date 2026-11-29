@@ -3,7 +3,9 @@ import { COMUNIDAD_PRINCIPAL, CURSO_PRINCIPAL, cargarCurso, cargarCursos, idComu
 import { ErrorDeDatos, manejar } from "@/lib/http";
 import { coachDe, empresaDeDatos, exigirComunidad, SinPermiso } from "@/lib/permisos";
 import { miembrosDeComunidad } from "@/lib/tendencias";
-import type { ResumenCoach } from "@/lib/tipos";
+import type { PagoResumen, ResumenCoach } from "@/lib/tipos";
+
+const METODOS: Record<string, string> = { oxxo: "OXXO", spei: "SPEI", mercadopago: "Mercado Pago", tarjeta: "Tarjeta" };
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +21,8 @@ export const GET = manejar(async (req: Request) => {
   const parametros = new URL(req.url).searchParams;
   const pedido = parametros.get("curso");
   const pedidaComunidad = parametros.get("comunidad");
+  const todos = await cargarCursos({ borradores: true });
+  const tituloDe = new Map(todos.map((c) => [c.curso.id, c.curso.titulo]));
   const cursosDe = async (comunidad: string) =>
     new Set((await cargarCursos()).filter((c) => c.comunidad.id === comunidad).map((c) => c.curso.id));
   const alcance: { curso: string | null; comunidad: string; cursos: Set<string> } | null = pedido
@@ -43,7 +47,23 @@ export const GET = manejar(async (req: Request) => {
       alcance.curso ? deCurso(q) === alcance.curso : alcance.cursos.has(deCurso(q)),
     );
     const publicaciones = a.publicaciones.filter((p) => (p.comunidad ?? COMUNIDAD_PRINCIPAL) === alcance.comunidad);
-    const pagos = a.pagos.filter((p) => (p.comunidad ?? COMUNIDAD_PRINCIPAL) === alcance.comunidad);
+    // Compras de cursos (las de ahora) y membresías por comunidad (las de antes).
+    const pagos: PagoResumen[] = [
+      ...a.pagos
+        .filter((p) => (p.comunidad ?? COMUNIDAD_PRINCIPAL) === alcance.comunidad)
+        .map((p) => ({ id: `p${p.id}`, creadoEn: p.creadoEn, autor: p.autor, concepto: "Membresía", metodo: METODOS[p.metodo], monto: p.monto, estado: p.estado })),
+      ...(a.compras ?? [])
+        .filter((c) => (alcance.curso ? c.curso === alcance.curso : c.comunidad === alcance.comunidad))
+        .map((c) => ({
+          id: c.uid,
+          creadoEn: c.creadaEn,
+          autor: c.nombre,
+          concepto: tituloDe.get(c.curso) ?? "Curso",
+          metodo: METODOS[c.metodo],
+          monto: c.monto,
+          estado: c.estado,
+        })),
+    ].sort((x, y) => x.creadoEn.localeCompare(y.creadoEn));
 
     const conteo = new Map<string, number>();
     for (const q of preguntas) for (const id of q.citas) conteo.set(id, (conteo.get(id) ?? 0) + 1);

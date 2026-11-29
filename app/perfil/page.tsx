@@ -133,7 +133,7 @@ function Actividad({ fechas }: { fechas: string[] }) {
 }
 
 export default function PaginaPerfil() {
-  const { usuario, guardarUsuario, esCoachDe, membresiaEn, completadas, lecciones, cursos, inscritoEn, enLaComunidad, cambiarComunidad, comunidades, comunidadId } =
+  const { usuario, guardarUsuario, esCoachDe, compras, completadas, lecciones, cursos, inscritoEn, enLaComunidad, cambiarComunidad, comunidades, comunidadId } =
     useApp();
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [errorCarga, setErrorCarga] = useState(false);
@@ -193,8 +193,12 @@ export default function PaginaPerfil() {
   const hechas = idsCursos.filter((id) => completadas.includes(id)).length;
   const desde = usuario.desde ? new Date(usuario.desde) : new Date();
   const visibles = grupo === "todas" ? contribuciones : contribuciones.filter((c) => c.comunidad === grupo);
-  const estadoMembresia = (comunidad: string) =>
-    esCoachDe(comunidad) ? "Coach de la comunidad" : membresiaEn(comunidad) ? "Membresía activa" : "Acceso gratis al módulo 1";
+  const compradosEn = (comunidad: string) => compras.filter((x) => x.comunidad === comunidad && x.estado === "pagado").length;
+  const estadoMembresia = (comunidad: string) => {
+    if (esCoachDe(comunidad)) return "Coach de la comunidad";
+    const n = compradosEn(comunidad);
+    return n ? `${n} ${n === 1 ? "curso comprado" : "cursos comprados"}` : "Miembro gratis";
+  };
 
   const abrirEdicion = () => {
     setBio(usuario.bio ?? "");
@@ -249,7 +253,7 @@ export default function PaginaPerfil() {
                     <span className="perfil-membresia-nombre">{c.nombre}</span>
                     <span className="texto-suave">con {c.coach}</span>
                   </span>
-                  <span className={membresiaEn(c.id) || esCoachDe(c.id) ? "pastilla pastilla-ok" : "pastilla"}>
+                  <span className={compradosEn(c.id) || esCoachDe(c.id) ? "pastilla pastilla-ok" : "pastilla"}>
                     {estadoMembresia(c.id)}
                   </span>
                 </Link>

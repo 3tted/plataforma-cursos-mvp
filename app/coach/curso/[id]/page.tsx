@@ -11,8 +11,9 @@ import FotoPortada from "@/components/editor/FotoPortada";
 import VideoEnEditor from "@/components/editor/VideoEnEditor";
 import { IconoAsistenteGeneral, IconoBorrar, IconoFlechaIzq } from "@/components/Iconos";
 import { useTitulo } from "@/components/useTitulo";
-import { api } from "@/lib/cliente";
+import { api, moneda } from "@/lib/cliente";
 import type { CursoCreado, DatosCurso, Leccion, LeccionCreada, ModuloCreado } from "@/lib/tipos";
+import { PRECIO_MAXIMO, PRECIO_MINIMO } from "@/lib/precios";
 
 const idTemporal = () => `nueva-${Math.random().toString(36).slice(2, 10)}`;
 
@@ -418,10 +419,11 @@ export default function EditorCurso() {
           <span>Precio del curso (MXN, pago único)</span>
           <input
             type="number"
-            min={0}
-            max={100000}
+            min={PRECIO_MINIMO}
+            max={PRECIO_MAXIMO}
             step={10}
             inputMode="numeric"
+            required
             value={curso.precio ?? ""}
             onChange={(e) =>
               cambiar((c) => ({ ...c, precio: e.target.value === "" ? undefined : Math.max(0, Math.round(Number(e.target.value))) }))
@@ -429,8 +431,8 @@ export default function EditorCurso() {
             aria-describedby="precio-nota"
           />
           <span className="nota" id="precio-nota">
-            Tus alumnos lo pagan una sola vez y el curso queda suyo. Con 0, el curso completo es gratis. La comunidad siempre es
-            gratis.
+            Tus alumnos lo pagan una sola vez y el curso queda suyo; sin comprarlo no pueden ver sus lecciones. Mínimo{" "}
+            {moneda(PRECIO_MINIMO)}. La comunidad siempre es gratis.
           </span>
         </label>
       </section>

@@ -3,6 +3,7 @@ import { Redis } from "@upstash/redis";
 import { promises as fs } from "fs";
 import path from "path";
 import { migrarACuentas } from "./cuentas";
+import { PRECIO_MINIMO } from "./precios";
 import { sumarEjemplos } from "./ejemplos";
 import type {
   AvancePlan,
@@ -388,16 +389,14 @@ async function cargar(): Promise<{ almacen: Almacen; version: string | null; cam
   return { almacen, version, cambiado };
 }
 
-// Antes se pagaba una membresía por comunidad; ahora cada curso tiene su
-// precio. Los cursos que no lo tienen toman el de la membresía de su
-// comunidad (o quedan gratis si todas sus lecciones ya lo eran).
+// Antes se pagaba una membresía por comunidad; ahora todo curso se compra.
+// Los que no tienen precio (o lo tenían en 0) toman el de la membresía de su comunidad.
 function preciosPorCurso(almacen: Almacen): boolean {
   let cambiado = false;
   for (const c of almacen.cursosCoach ?? []) {
-    if (typeof c.precio === "number") continue;
-    const lecciones = c.modulos.flatMap((m) => m.lecciones);
+    if (typeof c.precio === "number" && c.precio >= PRECIO_MINIMO) continue;
     const comunidad = (almacen.comunidadesCoach ?? []).find((x) => x.id === c.comunidad);
-    c.precio = lecciones.length > 0 && lecciones.every((l) => l.gratis) ? 0 : (comunidad?.precio_mensual ?? 490);
+    c.precio = Math.max(comunidad?.precio_mensual ?? 490, PRECIO_MINIMO);
     cambiado = true;
   }
   return cambiado;

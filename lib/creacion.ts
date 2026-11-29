@@ -2,6 +2,8 @@ import { nuevoId, type Almacen } from "./almacen";
 import { COMUNIDADES, TEMAS } from "./comunidades";
 import { ErrorDeDatos } from "./http";
 import type { AgendaComunidad, ComunidadCreada, CursoCreado, LeccionCreada, ModuloCreado, PracticaLeccion, PreguntaCurso } from "./tipos";
+import { PRECIO_MAXIMO, PRECIO_MINIMO } from "./precios";
+import { moneda } from "./cliente";
 
 // Comunidades y cursos que crea la coach desde la plataforma. El borrador se
 // guarda aunque esté incompleto; al publicar se revisa que el alumno pueda
@@ -237,7 +239,7 @@ export function aplicarEdicion(a: Almacen, actual: CursoCreado, entrada: Record<
     examen: (Array.isArray(entrada.examen) ? entrada.examen : []).slice(0, MAX_PREGUNTAS).map((p) => pregunta(a, p, "KF", ids)),
     sinExamen: entrada.sinExamen === true || undefined,
     ...(Number.isFinite(Number(entrada.precio)) && entrada.precio !== "" && entrada.precio !== null
-      ? { precio: Math.min(Math.max(Math.round(Number(entrada.precio)), 0), 100_000) }
+      ? { precio: Math.min(Math.max(Math.round(Number(entrada.precio)), PRECIO_MINIMO), PRECIO_MAXIMO) }
       : {}),
     actualizadoEn: new Date().toISOString(),
   };
@@ -248,6 +250,7 @@ export function pendientesParaPublicar(c: CursoCreado): string[] {
   const faltan: string[] = [];
   if (!c.comunidad) faltan.push("Elige en qué comunidad va el curso (arriba, en «Comunidad»).");
   if (!c.titulo) faltan.push("El curso necesita un título.");
+  if (!c.precio || c.precio < PRECIO_MINIMO) faltan.push(`Ponle precio al curso (mínimo ${moneda(PRECIO_MINIMO)}).`);
   const lecciones = c.modulos.flatMap((m) => m.lecciones);
   if (lecciones.length === 0) faltan.push("Agrega al menos una lección.");
   c.modulos.forEach((m, i) => {

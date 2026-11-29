@@ -28,8 +28,19 @@ export default function PresentacionComunidad({
   publicaciones: Publicacion[] | null;
   esDuena: boolean;
 }) {
-  const { datos, cursosComunidad, comunidadId, enComunidad, unirmeAComunidad, temaDe, usuario, inscripcionLista, pedirEntrada } =
-    useApp();
+  const {
+    datos,
+    cursosComunidad,
+    comunidadId,
+    enComunidad,
+    unirmeAComunidad,
+    temaDe,
+    usuario,
+    inscripcionLista,
+    pedirEntrada,
+    compraDe,
+    esCoachDe,
+  } = useApp();
   const comunidad = datos?.comunidad;
   const tema = temaDe(comunidadId);
 
@@ -65,6 +76,10 @@ export default function PresentacionComunidad({
 
   if (!comunidad) return null;
   const primerCurso = cursosComunidad[0];
+  // El primer curso de pago de la comunidad que esta persona todavía no compró (su coach ya tiene todo).
+  const porComprar = esCoachDe(comunidadId)
+    ? undefined
+    : cursosComunidad.find((c) => c.precio > 0 && compraDe(c.id)?.estado !== "pagado");
   const totalLecciones = cursosComunidad.reduce((s, c) => s + c.lecciones.length, 0);
   // Si todos sus cursos son gratis completos, no se habla de membresía.
   const gratis = todoGratis(cursosComunidad);
@@ -125,10 +140,12 @@ export default function PresentacionComunidad({
       </div>
       <p className="presentacion-descripcion texto-suave">{comunidad.descripcion}</p>
 
-      {/* Quien todavía no está en la comunidad tiene un solo paso, arriba: unirse, inscribirse al primer curso y abrir su lección 1. */}
-      {!enComunidad && inscripcionLista && (
+      {/* Arriba, un solo paso: comprar el primer curso de pago que no tiene o, si es gratis, unirse y empezar. */}
+      {((!enComunidad && inscripcionLista) || porComprar) && (
         <div className="comunidad-empezar">
-          {primerCurso ? (
+          {porComprar ? (
+            <BotonInscribirse curso={porComprar.id} empezar />
+          ) : primerCurso ? (
             <BotonInscribirse curso={primerCurso.id} empezar />
           ) : (
             <button type="button" className="boton" onClick={unirme} disabled={enviando}>
@@ -136,7 +153,9 @@ export default function PresentacionComunidad({
             </button>
           )}
           <p className="nota">
-            {primerCurso
+            {porComprar
+              ? `Compras «${porComprar.titulo}» una sola vez y se abre completo.${enComunidad ? "" : " Unirte a la comunidad es gratis."}`
+              : primerCurso
               ? primerCurso.precio > 0
                 ? `Compras «${primerCurso.titulo}» una sola vez y se abre completo. Unirte a la comunidad es gratis.`
                 : `Te une a la comunidad, te inscribe a «${primerCurso.titulo}» y abre su lección 1. Todo el curso es gratis.`

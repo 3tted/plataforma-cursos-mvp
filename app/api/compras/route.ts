@@ -1,5 +1,6 @@
 import { consultar, modificar } from "@/lib/almacen";
-import { compraDeCurso, compraPublica, inscribirAlComprar, METODOS_COMPRA, nuevaCompra } from "@/lib/compras";
+import { aplicarEstadoStripe, compraDeCurso, compraPublica, inscribirAlComprar, METODOS_COMPRA, nuevaCompra } from "@/lib/compras";
+import { abrirCheckout, estadoDeCheckout, stripeActivo } from "@/lib/stripe";
 import { correoValido, cuentaPorCorreo, nombreLibre, normalizarCorreo, nuevoIdCuenta } from "@/lib/cuentas";
 import { cargarCurso, cargarCursos, idCurso } from "@/lib/curso";
 import { ErrorDeDatos, leerJson, manejar, texto } from "@/lib/http";
@@ -15,13 +16,27 @@ export const dynamic = "force-dynamic";
 //   - sin sesión y con un correo nuevo, se crea la cuenta y queda con sesión;
 //   - sin sesión y con un correo que ya tiene cuenta, la compra se suma a esa
 //     cuenta, pero hay que entrar para verla (nadie entra a una cuenta ajena).
-// PAGOS SIMULADOS: con tarjeta se da por cobrado al momento; OXXO y SPEI
-// quedan pendientes hasta que se simula el pago de la ficha.
+// Con STRIPE_SECRET_KEY se cobra con Stripe: la respuesta trae `pagarEn`, la
+// página de pago de Stripe, y la compra se marca pagada con su aviso (webhook).
+// Sin Stripe, los pagos son SIMULADOS: con tarjeta se da por cobrado al
+// momento; OXXO y SPEI quedan pendientes hasta que se simula el pago.
 
 export const GET = manejar(async (req: Request) => {
   const cuenta = await cuentaDeReq(req);
   const cursos = await cargarCursos({ borradores: true });
-  const suyas = await consultar((a) => (a.compras ?? []).filter((c) => c.cuenta === cuenta.id));
+  let suyas = await consultar((a) => (a.compras ?? []).filter((c) => c.cuenta === cuenta.id));
+  // Las pendientes de Stripe se revisan con Stripe, por si su aviso todavía no llega.
+  const porRevisar = stripeActivo() ? suyas.filter((c) => c.estado === "pendiente" && c.stripeSesion && !c.fallida).slice(0, 5) : [];
+  if (porRevisar.length) {
+    const estados = await Promise.all(porRevisar.map((c) => estadoDeCheckout(c.stripeSesion!).catch(() => null)));
+    suyas = await modificar((a) => {
+      porRevisar.forEach((c, i) => {
+        const guardada = (a.compras ?? []).find((x) => x.uid === c.uid);
+        if (guardada && estados[i]) aplicarEstadoStripe(guardada, estados[i]!);
+      });
+      return (a.compras ?? []).filter((c) => c.cuenta === cuenta.id);
+    });
+  }
   return Response.json(suyas.map((c) => compraPublica(c, cursos)));
 });
 
@@ -44,6 +59,7 @@ export const POST = manejar(async (req: Request) => {
   }
 
   const cursos = [curso];
+  const conStripe = stripeActivo();
   const r = await modificar((a) => {
     let cuenta: Cuenta | null = conSesion ? (a.cuentas ?? []).find((c) => c.id === conSesion.id) ?? null : null;
     let nueva = false;
@@ -64,7 +80,8 @@ export const POST = manejar(async (req: Request) => {
     }
     // Una ficha pendiente del mismo método se reutiliza: dos clics no generan dos cobros.
     // Sin sesión no se muestra la ficha de otra persona: se genera una nueva.
-    if (previa && previa.metodo === metodo && !requiereEntrar) {
+    // Con Stripe solo se reutiliza si ya tiene su ficha; si no, se abre otra página de pago.
+    if (previa && previa.metodo === metodo && !requiereEntrar && (!conStripe || previa.fichaUrl)) {
       return { compra: previa, nueva, requiereEntrar, yaComprado: false, token: null as string | null };
     }
     const compra = nuevaCompra({
@@ -75,7 +92,7 @@ export const POST = manejar(async (req: Request) => {
       correo: cuenta.correo,
       metodo,
       monto: curso.curso.precio,
-    });
+    }, conStripe);
     a.compras = [...(a.compras ?? []), compra];
     inscribirAlComprar(a, cuenta.nombre, curso.comunidad.id, curso.curso.id);
     return { compra, nueva, requiereEntrar, yaComprado: false, token: nueva ? abrirSesion(a, cuenta.id) : null };
@@ -85,11 +102,31 @@ export const POST = manejar(async (req: Request) => {
   if (r.requiereEntrar && r.yaComprado) {
     return Response.json({ compra: null, cuentaNueva: false, requiereEntrar: true, yaComprado: false });
   }
+  // Con Stripe, la compra nueva se paga en su página de pago.
+  let pagarEn: string | null = null;
+  if (conStripe && !r.yaComprado && r.compra.estado === "pendiente" && !r.compra.stripeSesion) {
+    try {
+      const checkout = await abrirCheckout(r.compra, curso.curso, new URL(req.url).origin);
+      pagarEn = checkout.url;
+      await modificar((a) => {
+        const c = (a.compras ?? []).find((x) => x.uid === r.compra.uid);
+        if (c) c.stripeSesion = checkout.id;
+      });
+    } catch (e) {
+      console.error("Stripe no abrió la página de pago:", e);
+      await modificar((a) => {
+        const c = (a.compras ?? []).find((x) => x.uid === r.compra.uid);
+        if (c) c.fallida = true;
+      });
+      throw new ErrorDeDatos("No pudimos abrir la página de pago. Inténtalo de nuevo en un momento.");
+    }
+  }
   const cuerpo = {
     compra: compraPublica(r.compra, cursos),
     cuentaNueva: r.nueva,
     requiereEntrar: r.requiereEntrar,
     yaComprado: r.yaComprado,
+    pagarEn,
   };
   return Response.json(cuerpo, {
     status: r.yaComprado ? 200 : 201,

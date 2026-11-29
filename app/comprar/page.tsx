@@ -25,6 +25,8 @@ interface Respuesta {
   cuentaNueva: boolean;
   requiereEntrar: boolean;
   yaComprado: boolean;
+  /** Con Stripe: la página de pago a la que se manda a la persona. */
+  pagarEn?: string | null;
 }
 
 function Copiar({ texto, que }: { texto: string; que: string }) {
@@ -155,7 +157,11 @@ export default function PaginaComprar() {
     guardarLeccionDeseada,
     temaDe,
     listo,
+    estado,
   } = useApp();
+  // "simulados" mientras no se conecte Stripe; con Stripe, el pago se hace en su página segura.
+  const pagos = estado?.pagos ?? "simulados";
+  const conStripe = pagos !== "simulados";
   const [metodo, setMetodo] = useState<MetodoCompra>("tarjeta");
   const [nombre, setNombre] = useState("");
   const [correo, setCorreo] = useState("");
@@ -193,7 +199,9 @@ export default function PaginaComprar() {
   const precio = moneda(curso?.precio ?? 0);
   const propia = curso ? compraDe(curso.id) : null;
   // La compra que se muestra: la que se acaba de hacer, la de la dirección o la que ya tenía.
-  const compra = resultado?.compra ?? (fichaPorUid && fichaPorUid.curso === curso?.id ? fichaPorUid : null) ?? propia;
+  const elegida = resultado?.compra ?? (fichaPorUid && fichaPorUid.curso === curso?.id ? fichaPorUid : null) ?? propia;
+  // Con Stripe, una compra pendiente sin ficha es un pago que no se terminó: se vuelve a mostrar el formulario.
+  const compra = conStripe && elegida?.estado === "pendiente" && !elegida.fichaUrl ? null : elegida;
   const pagada = compra?.estado === "pagado";
   const destino = lecciones.find((l) => l.id === leccionDeseada && !l.gratis) ?? lecciones.find((l) => !l.gratis) ?? lecciones[0];
   const totalLecciones = lecciones.length;
@@ -208,6 +216,11 @@ export default function PaginaComprar() {
         method: "POST",
         json: { curso: curso.id, metodo, nombre: usuario ? undefined : nombre, correo: usuario ? undefined : correo },
       });
+      if (r.pagarEn) {
+        // Stripe: se paga en su página segura y de ahí vuelve aquí con la compra.
+        window.location.href = r.pagarEn;
+        return;
+      }
       if (r.cuentaNueva) {
         // La cuenta se creó con esta compra y ya tiene sesión.
         const sesion = await api<{ cuenta: Usuario | null }>("/api/sesion");
@@ -305,10 +318,17 @@ export default function PaginaComprar() {
       {resumen}
 
       <section className="tarjeta checkout" aria-live="polite">
-        <div className="aviso aviso-demo">
-          <strong>Modo demostración:</strong> no se cobra nada y no se piden datos de tarjeta; las referencias y la CLABE son
-          ficticias.
-        </div>
+        {pagos === "simulados" ? (
+          <div className="aviso aviso-demo">
+            <strong>Modo demostración:</strong> no se cobra nada y no se piden datos de tarjeta; las referencias y la CLABE son
+            ficticias.
+          </div>
+        ) : pagos === "stripe-prueba" ? (
+          <div className="aviso aviso-demo">
+            <strong>Modo de prueba de Stripe:</strong> no se cobra nada. Para probar con tarjeta usa 4242 4242 4242 4242, cualquier
+            fecha futura y cualquier código.
+          </div>
+        ) : null}
 
         {resultado?.requiereEntrar && !resultado.compra ? (
           <div className="compra-mensaje">
@@ -375,7 +395,15 @@ export default function PaginaComprar() {
                 Ya tienes una cuenta con {compra.correo}: la compra quedó en ella. Cuando pagues, entra para tomar el curso.
               </p>
             )}
-            <Ficha compra={compra} />
+            {compra.fichaUrl ? (
+              <p>
+                <a href={compra.fichaUrl} className="boton" target="_blank" rel="noopener noreferrer">
+                  {compra.metodo === "oxxo" ? "Ver mi ficha de pago OXXO" : "Ver los datos para transferir"}
+                </a>
+              </p>
+            ) : (
+              <Ficha compra={compra} />
+            )}
             <p className="nota">
               Guarda esta página: con su dirección vuelves a ver tu ficha.{" "}
               <Link href={`/comprar?curso=${encodeURIComponent(curso.id)}&compra=${compra.uid}`} className="enlace">
@@ -388,9 +416,13 @@ export default function PaginaComprar() {
               </p>
             )}
             <div className="fila-acciones">
-              <button type="button" className="boton" onClick={() => simularPago(compra)} disabled={procesando}>
-                {procesando ? "Confirmando…" : compra.metodo === "oxxo" ? "Simular pago recibido" : "Simular transferencia recibida"}
-              </button>
+              {conStripe ? (
+                <p className="nota">El curso se abre solo en cuanto Stripe confirme tu pago.</p>
+              ) : (
+                <button type="button" className="boton" onClick={() => simularPago(compra)} disabled={procesando}>
+                  {procesando ? "Confirmando…" : compra.metodo === "oxxo" ? "Simular pago recibido" : "Simular transferencia recibida"}
+                </button>
+              )}
             </div>
           </div>
         ) : (
@@ -443,7 +475,9 @@ export default function PaginaComprar() {
                 </label>
               ))}
             </div>
-            {metodo === "tarjeta" && (
+            {conStripe ? (
+              <p className="nota">Pagas en la página segura de Stripe: tus datos de tarjeta no pasan por Merkatics.</p>
+            ) : metodo === "tarjeta" && (
               <p className="nota">Al conectar el procesador de pagos, aquí aparecerá su formulario seguro para la tarjeta.</p>
             )}
             {error && (
@@ -457,8 +491,8 @@ export default function PaginaComprar() {
                 : metodo === "tarjeta"
                   ? `Pagar ${precio}`
                   : metodo === "oxxo"
-                    ? `Generar ficha de pago por ${precio}`
-                    : "Ver datos para transferir"}
+                    ? conStripe ? "Continuar para pagar en OXXO" : `Generar ficha de pago por ${precio}`
+                    : conStripe ? "Continuar para pagar con SPEI" : "Ver datos para transferir"}
             </button>
             {!usuario && (
               <p className="nota">

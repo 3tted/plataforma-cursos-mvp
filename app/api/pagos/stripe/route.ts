@@ -1,0 +1,49 @@
+import type Stripe from "stripe";
+import { modificar } from "@/lib/almacen";
+import { aplicarEstadoStripe } from "@/lib/compras";
+import { stripe } from "@/lib/stripe";
+
+export const dynamic = "force-dynamic";
+
+// Aviso (webhook) de Stripe. Se configura en el panel de Stripe con esta
+// dirección (/api/pagos/stripe) y su secreto va en STRIPE_WEBHOOK_SECRET.
+//   - checkout.session.completed: con tarjeta ya está pagado; con OXXO o SPEI
+//     solo se generó la ficha (todavía no se abre el curso).
+//   - checkout.session.async_payment_succeeded: se pagó la ficha o llegó la transferencia.
+//   - checkout.session.async_payment_failed: la ficha venció o el pago falló.
+// Puede llegar más de una vez: marcar como pagado dos veces no cambia nada.
+export async function POST(req: Request) {
+  const secreto = process.env.STRIPE_WEBHOOK_SECRET;
+  const firma = req.headers.get("stripe-signature");
+  if (!secreto || !firma) return new Response("Falta la firma o el secreto del webhook.", { status: 400 });
+
+  let evento: Stripe.Event;
+  try {
+    // La firma se revisa con el cuerpo exactamente como llegó.
+    evento = stripe().webhooks.constructEvent(await req.text(), firma, secreto);
+  } catch {
+    return new Response("Firma no válida.", { status: 400 });
+  }
+
+  if (
+    evento.type === "checkout.session.completed" ||
+    evento.type === "checkout.session.async_payment_succeeded" ||
+    evento.type === "checkout.session.async_payment_failed"
+  ) {
+    const sesion = evento.data.object;
+    const uid = sesion.metadata?.compra ?? sesion.client_reference_id;
+    if (uid) {
+      await modificar((a) => {
+        const c = (a.compras ?? []).find((x) => x.uid === uid);
+        if (!c) return;
+        c.stripeSesion ??= sesion.id;
+        if (evento.type === "checkout.session.async_payment_failed") {
+          if (c.estado !== "pagado") c.fallida = true;
+          return;
+        }
+        aplicarEstadoStripe(c, { pagada: sesion.payment_status === "paid" });
+      });
+    }
+  }
+  return Response.json({ recibido: true });
+}

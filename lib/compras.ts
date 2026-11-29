@@ -12,7 +12,11 @@ const DIAS_FICHA = 3;
 
 const digitos = (n: number) => Array.from({ length: n }, () => randomInt(10)).join("");
 
-export function nuevaCompra(datos: Omit<Compra, "uid" | "estado" | "referencia" | "creadaEn">): Compra {
+export function nuevaCompra(datos: Omit<Compra, "uid" | "estado" | "referencia" | "creadaEn">, conStripe = false): Compra {
+  if (conStripe) {
+    // Con Stripe la referencia, la ficha y el cobro los pone Stripe; aquí solo queda pendiente.
+    return { uid: randomUUID(), ...datos, estado: "pendiente", referencia: "", creadaEn: new Date().toISOString() };
+  }
   const ahora = new Date();
   const compra: Compra = {
     uid: randomUUID(),
@@ -32,7 +36,24 @@ export function nuevaCompra(datos: Omit<Compra, "uid" | "estado" | "referencia" 
   return compra;
 }
 
-export const vencida = (c: Compra) => c.estado === "pendiente" && !!c.venceEn && Date.parse(c.venceEn) <= Date.now();
+export const vencida = (c: Compra) =>
+  c.estado === "pendiente" && (c.fallida === true || (!!c.venceEn && Date.parse(c.venceEn) <= Date.now()));
+
+/** Pone al día una compra pendiente de Stripe (si ya se pagó o ya tiene su ficha). Devuelve si cambió. */
+export function aplicarEstadoStripe(c: Compra, estado: { pagada: boolean; fichaUrl?: string }): boolean {
+  let cambio = false;
+  if (estado.fichaUrl && c.fichaUrl !== estado.fichaUrl) {
+    c.fichaUrl = estado.fichaUrl;
+    cambio = true;
+  }
+  if (estado.pagada && c.estado !== "pagado") {
+    c.estado = "pagado";
+    c.pagadaEn = new Date().toISOString();
+    delete c.fallida;
+    cambio = true;
+  }
+  return cambio;
+}
 
 /** La compra de una cuenta para un curso: la pagada o, si no hay, la pendiente vigente. */
 export function compraDeCurso(a: Almacen, cuenta: string, curso: string): Compra | undefined {
@@ -43,7 +64,7 @@ export function compraDeCurso(a: Almacen, cuenta: string, curso: string): Compra
 export const comproCurso = (a: Almacen, cuenta: string, curso: string) =>
   (a.compras ?? []).some((c) => c.cuenta === cuenta && c.curso === curso && c.estado === "pagado");
 
-export function compraPublica({ cuenta: _cuenta, ...c }: Compra, cursos: DatosCurso[]): CompraPublica {
+export function compraPublica({ cuenta: _cuenta, stripeSesion: _sesion, ...c }: Compra, cursos: DatosCurso[]): CompraPublica {
   const d = cursos.find((x) => x.curso.id === c.curso);
   return { ...c, cursoTitulo: d?.curso.titulo ?? "Curso", comunidadNombre: d?.comunidad.nombre ?? "" };
 }

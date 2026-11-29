@@ -2,6 +2,7 @@ import { modificar } from "@/lib/almacen";
 import { compraPublica, vencida } from "@/lib/compras";
 import { cargarCursos } from "@/lib/curso";
 import { ErrorDeDatos, error, manejar } from "@/lib/http";
+import { stripeActivo } from "@/lib/stripe";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,8 @@ type Contexto = { params: Promise<{ uid: string }> };
 // ruta la llamaría él (firmada), no el navegador.
 export const POST = manejar(async (_req: Request, contexto: Contexto) => {
   const { uid } = await contexto.params;
+  // Con Stripe conectado, los pagos los confirma Stripe, no un botón.
+  if (stripeActivo()) return error("Los pagos se confirman con Stripe.", 403);
   const compra = await modificar((a) => {
     const c = (a.compras ?? []).find((x) => x.uid === uid);
     if (!c) return null;

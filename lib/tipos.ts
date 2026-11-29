@@ -609,6 +609,12 @@ export interface Compra {
   venceEn?: string;
   creadaEn: string;
   pagadaEn?: string;
+  /** Con Stripe: la sesión de pago (Checkout) de esta compra. */
+  stripeSesion?: string;
+  /** Con Stripe: dónde ver la ficha de OXXO o los datos para la transferencia SPEI. */
+  fichaUrl?: string;
+  /** Con Stripe: la ficha venció o el pago falló. */
+  fallida?: boolean;
 }
 
 /** Un pago en el panel de la coach: una compra de curso o una membresía de antes. */
@@ -647,6 +653,8 @@ export interface EstadoPlataforma {
   almacen?: "redis" | "archivo";
   /** Los videos se suben a Vercel Blob (sin el límite de 4 MB de las peticiones). */
   videosEnLaNube?: boolean;
+  /** Cómo se cobra: simulado, con Stripe en modo de prueba o con Stripe de verdad. */
+  pagos?: "simulados" | "stripe-prueba" | "stripe";
 }
 
 export interface ResumenCoach {

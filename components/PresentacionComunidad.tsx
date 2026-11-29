@@ -54,9 +54,8 @@ export default function PresentacionComunidad({
   const vistas: Vista[] = [
     ...(foto ? [{ tipo: "foto" } as const] : []),
     ...(video ? [{ tipo: "video" } as const] : []),
-    // Sin foto ni video, la galería abre con la portada de sus cursos; las publicaciones van al final.
+    // La portada solo muestra foto, video y cursos: las publicaciones viven en el muro de abajo.
     ...cursosComunidad.map((c) => ({ tipo: "curso", id: c.id }) as const),
-    ...(recientes.length ? [{ tipo: "publicaciones" } as const] : []),
   ];
   const [elegida, setElegida] = useState(0);
   const vista = vistas[Math.min(elegida, vistas.length - 1)];

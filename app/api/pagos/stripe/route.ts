@@ -49,7 +49,21 @@ export async function POST(req: Request) {
           if (c.estado !== "pagado") c.fallida = true;
           return;
         }
-        aplicarEstadoStripe(c, { pagada: sesion.payment_status === "paid" });
+        // async_payment_succeeded ya es el aviso de que se pagó la ficha o llegó la transferencia.
+        aplicarEstadoStripe(c, {
+          pagada: evento.type === "checkout.session.async_payment_succeeded" || sesion.payment_status === "paid",
+        });
+      });
+    }
+  }
+
+  // Aviso del pago en sí (opcional en el panel de Stripe): sirve de respaldo para OXXO y SPEI.
+  if (evento.type === "payment_intent.succeeded") {
+    const uid = evento.data.object.metadata?.compra;
+    if (uid) {
+      await modificar((a) => {
+        const c = (a.compras ?? []).find((x) => x.uid === uid);
+        if (c) aplicarEstadoStripe(c, { pagada: true });
       });
     }
   }

@@ -58,6 +58,8 @@ export async function abrirCheckout(
       },
       client_reference_id: compra.uid,
       metadata: { compra: compra.uid, curso: compra.curso },
+      // El pago también lleva la compra, para reconocerlo si llega su aviso (payment_intent.succeeded).
+      payment_intent_data: { metadata: { compra: compra.uid, curso: compra.curso } },
       success_url: `${volver}&compra=${compra.uid}`,
       cancel_url: volver,
     },
@@ -75,5 +77,7 @@ export async function estadoDeCheckout(id: string): Promise<{ pagada: boolean; f
   const siguiente = intento?.next_action;
   const fichaUrl =
     siguiente?.oxxo_display_details?.hosted_voucher_url ?? siguiente?.display_bank_transfer_instructions?.hosted_instructions_url ?? undefined;
-  return { pagada: sesion.payment_status === "paid", ...(fichaUrl ? { fichaUrl } : {}) };
+  // Con OXXO y SPEI, el pago puede quedar hecho (PaymentIntent "succeeded") antes de que la sesión lo refleje.
+  const pagada = sesion.payment_status === "paid" || intento?.status === "succeeded";
+  return { pagada, ...(fichaUrl ? { fichaUrl } : {}) };
 }

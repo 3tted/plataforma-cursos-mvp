@@ -431,6 +431,23 @@ export function ProveedorApp({ children }: { children: ReactNode }) {
     };
   }, [listo, usuario?.nombre]);
 
+  // Con una compra pendiente (ficha de OXXO o SPEI), al volver a la pestaña se pregunta si ya se pagó.
+  const hayPendiente = compras.some((c) => c.estado === "pendiente");
+  useEffect(() => {
+    if (!hayPendiente) return;
+    const alVolver = () => {
+      if (document.visibilityState === "visible") void recargarCompras();
+    };
+    document.addEventListener("visibilitychange", alVolver);
+    window.addEventListener("focus", alVolver);
+    const cada = setInterval(alVolver, 30_000);
+    return () => {
+      document.removeEventListener("visibilitychange", alVolver);
+      window.removeEventListener("focus", alVolver);
+      clearInterval(cada);
+    };
+  }, [hayPendiente, recargarCompras]);
+
   const compraDe = useCallback(
     (curso: string) => {
       const suyas = compras.filter((c) => c.curso === curso);

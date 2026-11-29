@@ -3228,6 +3228,23 @@ button.boton:disabled:hover {
   justify-items: start;
 }
 
+.compra-esperando {
+  font-weight: 600;
+  animation: compra-pulso 1.6s ease-in-out infinite;
+}
+
+@keyframes compra-pulso {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compra-esperando {
+    animation: none;
+  }
+}
+
 .compra-correo {
   display: grid;
   gap: 6px;

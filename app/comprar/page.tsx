@@ -169,6 +169,8 @@ export default function PaginaComprar() {
   const [error, setError] = useState<string | null>(null);
   const [resultado, setResultado] = useState<Respuesta | null>(null);
   const [fichaPorUid, setFichaPorUid] = useState<CompraPublica | null>(null);
+  // La compra que se está pagando en la pestaña de Stripe.
+  const [esperando, setEsperando] = useState<{ compra: CompraPublica; pagarEn: string; respuesta: Respuesta } | null>(null);
   const tituloResultado = useRef<HTMLHeadingElement>(null);
   useTitulo("Comprar el curso");
 
@@ -209,6 +211,9 @@ export default function PaginaComprar() {
   const comprar = async (e: FormEvent) => {
     e.preventDefault();
     if (!curso) return;
+    // Con Stripe, su página de pago se abre en otra pestaña y esta se queda esperando.
+    // La pestaña se abre aquí, con el clic, para que el navegador no la bloquee.
+    const pestana = conStripe ? window.open("about:blank", "_blank") : null;
     setProcesando(true);
     setError(null);
     try {
@@ -216,11 +221,6 @@ export default function PaginaComprar() {
         method: "POST",
         json: { curso: curso.id, metodo, nombre: usuario ? undefined : nombre, correo: usuario ? undefined : correo },
       });
-      if (r.pagarEn) {
-        // Stripe: se paga en su página segura y de ahí vuelve aquí con la compra.
-        window.location.href = r.pagarEn;
-        return;
-      }
       if (r.cuentaNueva) {
         // La cuenta se creó con esta compra y ya tiene sesión.
         const sesion = await api<{ cuenta: Usuario | null }>("/api/sesion");
@@ -228,13 +228,49 @@ export default function PaginaComprar() {
       } else if (usuario) {
         await recargarCompras();
       }
+      if (r.pagarEn && r.compra) {
+        if (pestana && !pestana.closed) {
+          pestana.location.href = r.pagarEn;
+          setEsperando({ compra: r.compra, pagarEn: r.pagarEn, respuesta: r });
+        } else {
+          // El navegador no dejó abrir otra pestaña: se paga en esta.
+          window.location.href = r.pagarEn;
+        }
+        return;
+      }
+      pestana?.close();
       setResultado(r);
     } catch (err) {
+      pestana?.close();
       setError((err as Error).message);
     } finally {
       setProcesando(false);
     }
   };
+
+  // Mientras se paga en la pestaña de Stripe, esta revisa cada pocos segundos cómo va la compra.
+  useEffect(() => {
+    if (!esperando) return;
+    let vigente = true;
+    const inicio = Date.now();
+    const revisar = async () => {
+      const c = await api<CompraPublica>(`/api/compras/${esperando.compra.uid}`).catch(() => null);
+      if (!vigente) return;
+      if (c && (c.estado === "pagado" || c.fichaUrl)) {
+        setResultado({ ...esperando.respuesta, compra: c });
+        setEsperando(null);
+        if (usuario) void recargarCompras();
+        return;
+      }
+      // Después de 20 minutos deja de preguntar; el botón «Ya pagué» vuelve a revisar.
+      if (Date.now() - inicio < 20 * 60_000) temporizador = setTimeout(revisar, 3000);
+    };
+    let temporizador = setTimeout(revisar, 3000);
+    return () => {
+      vigente = false;
+      clearTimeout(temporizador);
+    };
+  }, [esperando, usuario, recargarCompras]);
 
   const simularPago = async (c: CompraPublica) => {
     setProcesando(true);
@@ -330,7 +366,30 @@ export default function PaginaComprar() {
           </div>
         ) : null}
 
-        {resultado?.requiereEntrar && !resultado.compra ? (
+        {esperando ? (
+          <div className="compra-mensaje" role="status">
+            <h2 ref={tituloResultado} tabIndex={-1}>
+              Termina tu pago en la pestaña de Stripe
+            </h2>
+            <p className="texto-suave">
+              Abrimos la página segura de Stripe en otra pestaña. Esta se actualiza sola en cuanto{" "}
+              {esperando.compra.metodo === "tarjeta" ? "se confirme tu pago" : "tengas tu ficha"}: no tienes que regresar ni
+              recargar.
+            </p>
+            <p className="compra-esperando">Esperando a Stripe…</p>
+            <div className="fila-acciones">
+              <a href={esperando.pagarEn} target="_blank" rel="noopener noreferrer" className="boton boton-secundario">
+                Abrir otra vez la página de pago
+              </a>
+              <button type="button" className="enlace" onClick={() => setEsperando({ ...esperando })}>
+                Ya pagué: revisar ahora
+              </button>
+              <button type="button" className="enlace enlace-discreto" onClick={() => setEsperando(null)}>
+                Cancelar
+              </button>
+            </div>
+          </div>
+        ) : resultado?.requiereEntrar && !resultado.compra ? (
           <div className="compra-mensaje">
             <h2 ref={tituloResultado} tabIndex={-1}>
               Ya tienes una cuenta con ese correo

@@ -248,6 +248,29 @@ export default function PaginaComprar() {
     }
   };
 
+  // Una ficha de OXXO o SPEI de Stripe se sigue revisando: el curso se abre aquí mismo en cuanto se paga.
+  const uidPendiente = conStripe && compra?.estado === "pendiente" && compra.fichaUrl ? compra.uid : null;
+  useEffect(() => {
+    if (!uidPendiente || esperando) return;
+    let vigente = true;
+    const revisar = async () => {
+      const c = await api<CompraPublica>(`/api/compras/${uidPendiente}`).catch(() => null);
+      if (!vigente) return;
+      if (c?.estado === "pagado") {
+        setResultado((r) => ({ ...(r ?? { cuentaNueva: false, requiereEntrar: false, yaComprado: false }), compra: c }));
+        setFichaPorUid(null);
+        if (usuario) void recargarCompras();
+        return;
+      }
+      temporizador = setTimeout(revisar, 10_000);
+    };
+    let temporizador = setTimeout(revisar, 10_000);
+    return () => {
+      vigente = false;
+      clearTimeout(temporizador);
+    };
+  }, [uidPendiente, esperando, usuario, recargarCompras]);
+
   // Mientras se paga en la pestaña de Stripe, esta revisa cada pocos segundos cómo va la compra.
   useEffect(() => {
     if (!esperando) return;
@@ -476,7 +499,13 @@ export default function PaginaComprar() {
             )}
             <div className="fila-acciones">
               {conStripe ? (
-                <p className="nota">El curso se abre solo en cuanto Stripe confirme tu pago.</p>
+                <p className="nota">
+                  El curso se abre solo en cuanto Stripe confirme tu pago: esta página se actualiza sola.
+                  {pagos === "stripe-prueba" &&
+                    (compra.metodo === "oxxo"
+                      ? " En modo de prueba, Stripe da la ficha por pagada unos 3 minutos después."
+                      : " En modo de prueba, la transferencia se simula desde el panel de Stripe (saldo de fondos del cliente).")}
+                </p>
               ) : (
                 <button type="button" className="boton" onClick={() => simularPago(compra)} disabled={procesando}>
                   {procesando ? "Confirmando…" : compra.metodo === "oxxo" ? "Simular pago recibido" : "Simular transferencia recibida"}

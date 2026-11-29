@@ -13,7 +13,8 @@ export const dynamic = "force-dynamic";
 //   - checkout.session.async_payment_failed: la ficha venció o el pago falló.
 // Puede llegar más de una vez: marcar como pagado dos veces no cambia nada.
 export async function POST(req: Request) {
-  const secreto = process.env.STRIPE_WEBHOOK_SECRET;
+  // Sin espacios, saltos de línea ni comillas que se cuelan al pegarlo en Vercel.
+  const secreto = process.env.STRIPE_WEBHOOK_SECRET?.trim().replace(/^["']|["']$/g, "");
   const firma = req.headers.get("stripe-signature");
   if (!secreto || !firma) return new Response("Falta la firma o el secreto del webhook.", { status: 400 });
 
@@ -21,8 +22,12 @@ export async function POST(req: Request) {
   try {
     // La firma se revisa con el cuerpo exactamente como llegó.
     evento = stripe().webhooks.constructEvent(await req.text(), firma, secreto);
-  } catch {
-    return new Response("Firma no válida.", { status: 400 });
+  } catch (e) {
+    // El motivo (sin datos sensibles) queda en la respuesta para verlo en el panel de Stripe.
+    const motivo = e instanceof Error ? e.message.split("
+")[0] : "error desconocido";
+    console.error("Webhook de Stripe rechazado:", motivo);
+    return new Response(`Firma no válida: ${motivo}`, { status: 400 });
   }
 
   if (

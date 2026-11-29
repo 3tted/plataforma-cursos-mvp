@@ -410,6 +410,7 @@ export default function PaginaPerfil() {
           )}
         </div>
         <TuCuenta />
+        <ReiniciarPruebas />
       </aside>
     </div>
   );
@@ -417,6 +418,65 @@ export default function PaginaPerfil() {
 
 // Los datos de la cuenta: el correo con el que entra y su contraseña. El
 // nombre no cambia, porque firma todo lo que la persona hizo en la plataforma.
+/** Solo en modo de prueba: el alumno se sale de todos sus cursos para volver a probar la compra. */
+function ReiniciarPruebas() {
+  const { usuario, estado: plataforma } = useApp();
+  const [confirmando, setConfirmando] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!usuario || usuario.rol !== "alumno" || !plataforma || plataforma.pagos === "stripe") return null;
+
+  const reiniciar = async () => {
+    setEnviando(true);
+    setError(null);
+    try {
+      await api("/api/compras", { method: "DELETE" });
+      // Lo que este navegador recordaba de su avance también se borra.
+      for (const clave of ["fc.completadas", "fc.fechasCompletadas", "fc.vistos", "fc.repasados", "fc.leccionDeseada"]) {
+        try {
+          localStorage.removeItem(clave);
+        } catch {
+          // sin almacenamiento: nada que borrar
+        }
+      }
+      window.location.href = "/";
+    } catch (e) {
+      setError((e as Error).message);
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <section className="tarjeta perfil-seccion" aria-labelledby="reiniciar-titulo">
+      <h2 id="reiniciar-titulo">Modo de prueba</h2>
+      <p className="texto-suave">
+        Sal de todos tus cursos para volver a probar la compra desde cero: se borran tus compras, tus inscripciones y tu
+        avance. Solo está disponible mientras los pagos son de prueba.
+      </p>
+      {confirmando ? (
+        <div className="confirmacion" role="group" aria-label="Confirmar el reinicio">
+          <span>¿Salir de todos tus cursos? No se puede deshacer.</span>
+          <button type="button" className="boton boton-chico" onClick={reiniciar} disabled={enviando}>
+            {enviando ? "Reiniciando…" : "Sí, reiniciar"}
+          </button>
+          <button type="button" className="boton boton-chico boton-fantasma" onClick={() => setConfirmando(false)}>
+            Cancelar
+          </button>
+        </div>
+      ) : (
+        <button type="button" className="boton boton-secundario" onClick={() => setConfirmando(true)}>
+          Reiniciar mis cursos
+        </button>
+      )}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
 function TuCuenta() {
   const { usuario, guardarUsuario } = useApp();
   const [abierta, setAbierta] = useState(false);

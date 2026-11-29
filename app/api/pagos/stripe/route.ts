@@ -25,8 +25,12 @@ export async function POST(req: Request) {
   } catch (e) {
     // El motivo (sin datos sensibles) queda en la respuesta para verlo en el panel de Stripe.
     const motivo = e instanceof Error ? e.message.split(/\r?\n/)[0] : "error desconocido";
+    // Solo se dice si el secreto tiene la forma de uno de webhook (whsec_…), nunca su valor.
+    const pista = secreto.startsWith("whsec_")
+      ? "El secreto configurado sí empieza con whsec_: revisa que sea el de este mismo webhook."
+      : "El secreto configurado NO empieza con whsec_: no es el secreto de firma del webhook.";
     console.error("Webhook de Stripe rechazado:", motivo);
-    return new Response(`Firma no válida: ${motivo}`, { status: 400 });
+    return new Response(`Firma no válida: ${motivo} ${pista}`, { status: 400 });
   }
 
   if (

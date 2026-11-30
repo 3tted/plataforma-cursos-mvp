@@ -1,6 +1,6 @@
 "use client";
 
-import { TEMAS } from "@/lib/comunidades";
+import { CATEGORIAS } from "@/lib/comunidades";
 
 export type FormaComunidad = {
   nombre: string;
@@ -71,12 +71,13 @@ export default function CamposComunidad({
       </label>
       <div className="forma-fila">
         <label className="campo">
-          <span>Tema</span>
+          <span>Categoría</span>
           <select value={forma.tema} onChange={poner("tema")}>
-            {TEMAS.map((t) => (
+            {CATEGORIAS.map((t) => (
               <option key={t}>{t}</option>
             ))}
           </select>
+          <p className="nota">Tu comunidad y sus cursos aparecen en esta categoría del menú de Comunidades.</p>
         </label>
       </div>
       <label className="campo">

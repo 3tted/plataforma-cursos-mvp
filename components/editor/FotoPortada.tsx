@@ -81,7 +81,7 @@ export default function FotoPortada({
         <p className="nota">
           {foto
             ? "Se ve en las tarjetas y en la portada."
-            : `Sin foto, la portada lleva el ícono de ${tema === "Otro" ? "su tema" : `«${tema}»`}.`}{" "}
+            : `Sin foto, la portada lleva el ícono de ${tema === "Otro" ? "su categoría" : `«${tema}»`}.`}{" "}
           JPG, PNG o WebP; horizontal se ve mejor.
         </p>
         <input

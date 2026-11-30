@@ -5,23 +5,32 @@ import { IconoBuscar } from "@/components/Iconos";
 import TarjetaComunidad from "@/components/TarjetaComunidad";
 import { useTitulo } from "@/components/useTitulo";
 import { useApp } from "@/components/Contexto";
+import { CATEGORIAS } from "@/lib/comunidades";
 
-// Directorio: todas las comunidades, agrupadas por tema. Las reales (Finanzas
-// Claras, con dos cursos, y Vende por WhatsApp, con uno) se abren; las demás
-// son de ejemplo para ver cómo crece el directorio.
+// Directorio: todas las comunidades, agrupadas por categoría. Arriba, el menú
+// con las categorías fijas (lib/comunidades.ts), aunque alguna aún no tenga
+// comunidades; «Otro» solo sale si alguna la usa.
+/** Id de un título de categoría ("Salud y bienestar" → "tema-salud-y-bienestar"). */
+const idDe = (t: string) => `tema-${t.normalize("NFD").replace(/[^\w\s]/g, "").trim().replace(/\s+/g, "-").toLowerCase()}`;
+
 export default function PaginaComunidades() {
   const { comunidades: COMUNIDADES } = useApp();
-  const [tema, setTema] = useState("Todos");
+  const [tema, setTema] = useState("Todas");
   const [busqueda, setBusqueda] = useState("");
   useTitulo("Comunidades");
 
-  // Los temas en el orden en que aparecen; dentro de cada uno, primero las reales.
-  const temas = useMemo(() => [...new Set(COMUNIDADES.map((c) => c.tema))], [COMUNIDADES]);
+  // Las categorías en su orden fijo (más alguna vieja que ya no esté en la lista);
+  // dentro de cada una, primero las reales.
+  const temas = useMemo(() => {
+    const usadas = new Set(COMUNIDADES.map((c) => c.tema));
+    const fijas = CATEGORIAS.filter((t) => t !== "Otro" || usadas.has(t));
+    return [...fijas, ...[...usadas].filter((t) => !CATEGORIAS.includes(t))];
+  }, [COMUNIDADES]);
   const visibles = useMemo(() => {
     const q = busqueda.trim().toLocaleLowerCase("es");
     return COMUNIDADES.filter(
       (c) =>
-        (tema === "Todos" || c.tema === tema) &&
+        (tema === "Todas" || c.tema === tema) &&
         (!q || `${c.nombre} ${c.curso} ${c.coach} ${c.tema}`.toLocaleLowerCase("es").includes(q)),
     );
   }, [tema, busqueda, COMUNIDADES]);
@@ -42,8 +51,8 @@ export default function PaginaComunidades() {
       </header>
 
       <div className="proximas-cabecera">
-        <div className="filtros" role="group" aria-label="Filtrar por tema">
-          {["Todos", ...temas].map((t) => (
+        <div className="filtros" role="group" aria-label="Filtrar por categoría">
+          {["Todas", ...temas].map((t) => (
             <button key={t} type="button" className="filtro" aria-pressed={tema === t} onClick={(e) => {
                 setTema(t);
                 e.currentTarget.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
@@ -59,7 +68,7 @@ export default function PaginaComunidades() {
             type="search"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar por tema, curso o coach"
+            placeholder="Buscar por categoría, curso o coach"
             autoComplete="off"
           />
         </label>
@@ -67,23 +76,25 @@ export default function PaginaComunidades() {
 
       <p className="resultado-busqueda texto-suave" role="status">
         {visibles.length === 0
-          ? "No encontramos comunidades con esa búsqueda."
+          ? busqueda.trim()
+            ? "No encontramos comunidades con esa búsqueda."
+            : `Todavía no hay comunidades en ${tema}.`
           : `${visibles.length} ${visibles.length === 1 ? "comunidad" : "comunidades"}`}
       </p>
 
-      {/* Cada tema ocupa tantas columnas como comunidades tiene (hasta 3) y las pone lado a lado:
-          así un tema con dos comunidades no empuja a los demás ni deja huecos. Con un tema
-          elegido, ocupa todo el ancho. */}
+      {/* Cada categoría ocupa tantas columnas como comunidades tiene (hasta 3) y las pone lado a lado:
+          así una categoría con dos comunidades no empuja a las demás ni deja huecos. Con una
+          elegida, ocupa todo el ancho. */}
       <div className="directorio-grupos">
         {grupos.map((g) => (
           <section
             key={g.tema}
             className="directorio-grupo"
-            data-cartas={tema === "Todos" ? Math.min(g.comunidades.length, 3) : 3}
-            {...(tema === "Todos" ? { "aria-labelledby": `tema-${g.tema}` } : { "aria-label": g.tema })}
+            data-cartas={tema === "Todas" ? Math.min(g.comunidades.length, 3) : 3}
+            {...(tema === "Todas" ? { "aria-labelledby": idDe(g.tema) } : { "aria-label": g.tema })}
           >
-            {/* Con un tema elegido, el filtro ya lo dice y cada tarjeta lleva su etiqueta: sin título repetido. */}
-            {tema === "Todos" && <h2 id={`tema-${g.tema}`}>{g.tema}</h2>}
+            {/* Con una categoría elegida, el filtro ya lo dice y cada tarjeta lleva su etiqueta: sin título repetido. */}
+            {tema === "Todas" && <h2 id={idDe(g.tema)}>{g.tema}</h2>}
             <ul className="directorio-grupo-lista">
               {g.comunidades.map((c) => (
                 <TarjetaComunidad key={c.id} comunidad={c} />

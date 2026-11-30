@@ -354,8 +354,14 @@ export default function EditorCurso() {
               Todavía no tienes comunidades. <Link href="/coach/comunidades">Crea una</Link> y luego elígela aquí; para
               publicar el curso tiene que estar en una.
             </p>
-          ) : (
-            !curso.comunidad && <p className="nota">Para publicar el curso, elige en qué comunidad va.</p>
+          ) : !curso.comunidad ? (
+            <p className="nota">Para publicar el curso, elige en qué comunidad va.</p>
+          ) : null}
+          {curso.comunidad && comunidades?.some((c) => c.id === curso.comunidad) && (
+            <p className="nota">
+              Categoría: «{comunidades.find((c) => c.id === curso.comunidad)?.tema}», la de su comunidad. Se cambia en{" "}
+              <Link href={`/coach/comunidad/${curso.comunidad}`}>los datos de la comunidad</Link>.
+            </p>
           )}
         </label>
         <FotoPortada

@@ -20,8 +20,28 @@ export interface ComunidadDirectorio {
   empresa?: string;
 }
 
-/** Temas para elegir al crear una comunidad (cada uno tiene su portada ilustrada). */
-export const TEMAS = ["Finanzas", "Ventas", "Marketing", "Productividad", "Diseño", "Liderazgo", "Otro"];
+/**
+ * Categorías fijas de las comunidades (y de sus cursos): las más buscadas en
+ * plataformas de cursos. La coach elige una al crear su comunidad; el
+ * directorio las usa como menú. Cada una tiene su ícono de portada.
+ * En el código siguen llamándose «tema» (el campo de siempre).
+ */
+export const CATEGORIAS = [
+  "Finanzas",
+  "Ventas",
+  "Marketing",
+  "Emprendimiento",
+  "Liderazgo",
+  "Productividad",
+  "Tecnología",
+  "Diseño",
+  "Desarrollo personal",
+  "Salud y bienestar",
+  "Otro",
+];
+
+/** Nombre de siempre de las categorías. */
+export const TEMAS = CATEGORIAS;
 
 /** El tema de una comunidad (para su portada ilustrada). */
 export function temaDe(id: string): string {

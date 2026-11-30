@@ -1,8 +1,12 @@
 import {
   CalendarBlank,
   ChartBar,
+  Code,
+  Heartbeat,
   Megaphone,
   PenNib,
+  Plant,
+  RocketLaunch,
   Sparkle,
   Storefront,
   UsersThree,
@@ -23,6 +27,10 @@ const ICONOS: Record<string, Icon> = {
   Productividad: CalendarBlank,
   Diseño: PenNib,
   Liderazgo: UsersThree,
+  Emprendimiento: RocketLaunch,
+  Tecnología: Code,
+  "Desarrollo personal": Plant,
+  "Salud y bienestar": Heartbeat,
 };
 
 export default function PortadaTema({

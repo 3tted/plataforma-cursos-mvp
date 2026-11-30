@@ -49,6 +49,7 @@ import {
   Plus,
   ArrowUp,
   ArrowDown,
+  SlidersHorizontal,
 } from "@phosphor-icons/react/ssr";
 
 // Una sola familia de íconos (Phosphor) con el mismo trazo en toda la app.
@@ -113,3 +114,4 @@ export const IconoDesplegar = icono(CaretDown);
 export const IconoMas = icono(Plus);
 export const IconoArriba = icono(ArrowUp);
 export const IconoAbajo = icono(ArrowDown);
+export const IconoFiltros = icono(SlidersHorizontal);

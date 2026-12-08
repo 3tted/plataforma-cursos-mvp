@@ -1,9 +1,9 @@
 import { consultar, modificar } from "@/lib/almacen";
 import { aplicarEstadoStripe, compraDeCurso, compraPublica, inscribirAlComprar, METODOS_COMPRA, nuevaCompra } from "@/lib/compras";
-import { abrirCheckout, estadoDeCheckout, stripeActivo, stripeDePrueba } from "@/lib/stripe";
+import { abrirCheckout, estadoDeCheckout, stripeActivo } from "@/lib/stripe";
 import { correoValido, cuentaPorCorreo, nombreLibre, normalizarCorreo, nuevoIdCuenta } from "@/lib/cuentas";
 import { cargarCurso, cargarCursos, idCurso } from "@/lib/curso";
-import { ErrorDeDatos, SinPermiso, leerJson, manejar, texto } from "@/lib/http";
+import { ErrorDeDatos, leerJson, manejar, texto } from "@/lib/http";
 import { cuentaDeReq, empresaDeDatos } from "@/lib/permisos";
 import { abrirSesion, cookieDeSesion, cuentaEn, huellaDe } from "@/lib/sesion";
 import type { Cuenta, MetodoCompra } from "@/lib/tipos";
@@ -132,32 +132,4 @@ export const POST = manejar(async (req: Request) => {
     status: r.yaComprado ? 200 : 201,
     headers: r.token ? { "Set-Cookie": cookieDeSesion(req, r.token) } : undefined,
   });
-});
-
-// Solo mientras los pagos son de prueba (simulados o Stripe de prueba): la
-// cuenta con sesión se sale de todos sus cursos para volver a probar desde
-// cero. Borra sus compras, sus inscripciones, su avance, sus repasos, sus
-// exámenes, sus prácticas y sus resultados de diagnósticos. Sus publicaciones se quedan.
-export const DELETE = manejar(async (req: Request) => {
-  if (stripeActivo() && !stripeDePrueba()) throw new SinPermiso("Con cobros reales no se pueden borrar compras.");
-  const cuenta = await cuentaDeReq(req);
-  const autor = cuenta.nombre;
-  const borrados = await modificar((a) => {
-    let total = 0;
-    const quitar = <T,>(lista: T[] | undefined, queda: (x: T) => boolean): T[] => {
-      const antes = lista ?? [];
-      const quedan = antes.filter(queda);
-      total += antes.length - quedan.length;
-      return quedan;
-    };
-    a.compras = quitar(a.compras, (c) => c.cuenta !== cuenta.id);
-    a.inscripciones = quitar(a.inscripciones, (i) => i.autor !== autor);
-    a.progreso = quitar(a.progreso, (p) => p.autor !== autor);
-    a.repasos = quitar(a.repasos, (r) => r.autor !== autor);
-    a.examenes = quitar(a.examenes, (x) => x.autor !== autor);
-    a.entregas = quitar(a.entregas, (e) => e.cuenta !== cuenta.id);
-    a.diagnosticos = quitar(a.diagnosticos, (d) => d.cuenta !== cuenta.id);
-    return total;
-  });
-  return Response.json({ borrados });
 });
